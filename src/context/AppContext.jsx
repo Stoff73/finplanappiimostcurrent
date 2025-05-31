@@ -31,7 +31,7 @@ export const AppProvider = ({ children }) => {
         financialData: {}
     });
 
-    // App state
+    // App state - messages always start empty for fresh chat
     const [messages, setMessages] = useState([]);
     const [extractedData, setExtractedData] = useState({
         income: [],
@@ -100,7 +100,7 @@ export const AppProvider = ({ children }) => {
                 setIsAuthenticated(true);
                 setIsOnline(true);
 
-                // Load existing data for this user
+                // Load existing data for this user (but NOT messages)
                 await loadUserData();
 
             } catch (error) {
@@ -119,15 +119,12 @@ export const AppProvider = ({ children }) => {
     const loadUserData = async () => {
         try {
             console.log('📥 Loading user data from database...');
-            const [messagesData, financialData] = await Promise.all([
-                apiService.getMessages(),
-                apiService.getFinancialData()
-            ]);
+            // Only load financial data, NOT messages - let chat start fresh
+            const financialData = await apiService.getFinancialData();
 
-            console.log('Messages loaded:', messagesData);
             console.log('Financial data loaded:', financialData);
 
-            setMessages(messagesData);
+            // Don't load messages - chat should always start fresh
             setExtractedData(financialData);
 
             // Generate insights from loaded data
@@ -154,7 +151,8 @@ export const AppProvider = ({ children }) => {
             if (saved) {
                 const data = JSON.parse(saved);
                 setUserData(data.userData || { name: '', goals: [], financialData: {} });
-                setMessages(data.messages || []);
+                // Don't load messages - chat should always start fresh
+                // setMessages(data.messages || []); // REMOVED
 
                 const savedExtractedData = data.extractedData || {};
                 setExtractedData({
@@ -172,7 +170,7 @@ export const AppProvider = ({ children }) => {
                 setUserGoals(data.userGoals || []);
                 setGoalProgress(data.goalProgress || {});
 
-                console.log('✅ Data loaded from localStorage');
+                console.log('✅ Data loaded from localStorage (excluding messages for fresh chat)');
             }
         } catch (error) {
             console.error('Error loading from localStorage:', error);
@@ -248,13 +246,13 @@ export const AppProvider = ({ children }) => {
         }
     }, [messages, isOnline, isAuthenticated, selectedGoal]);
 
-    // Save to localStorage as backup including goal data
+    // Save to localStorage as backup - EXCLUDING messages for fresh chat
     useEffect(() => {
         if (!isLoading) {
             try {
                 const dataToSave = {
                     userData,
-                    messages,
+                    // messages, // REMOVED - don't persist chat messages
                     extractedData,
                     insights,
                     selectedGoal,
@@ -264,12 +262,12 @@ export const AppProvider = ({ children }) => {
                 };
                 localStorage.setItem('financialPlanningApp', JSON.stringify(dataToSave));
                 localStorage.setItem('selectedGoal', selectedGoal || '');
-                console.log('💾 Data saved to localStorage');
+                console.log('💾 Data saved to localStorage (excluding messages for fresh chat)');
             } catch (error) {
                 console.error('Error saving to localStorage:', error);
             }
         }
-    }, [userData, messages, extractedData, insights, selectedGoal, userGoals, goalProgress, isLoading]);
+    }, [userData, extractedData, insights, selectedGoal, userGoals, goalProgress, isLoading]); // Removed messages dependency
 
     const saveFinancialData = async (data) => {
         try {
@@ -318,7 +316,7 @@ export const AppProvider = ({ children }) => {
         return progress >= 80; // Consider 80%+ as complete
     }, [goalProgress]);
 
-    // Message management
+    // Message management - keep saving messages to database for analytics but don't load them
     const addMessage = useCallback(async (message) => {
         const newMessage = {
             ...message,
@@ -336,7 +334,7 @@ export const AppProvider = ({ children }) => {
             return updated;
         });
 
-        // Save to database if online and authenticated
+        // Save to database if online and authenticated (for analytics/backup)
         if (isOnline && isAuthenticated) {
             try {
                 console.log('💾 Saving message to database...');

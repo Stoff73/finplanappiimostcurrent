@@ -329,16 +329,16 @@ const ChatInterface = () => {
                         </div>
                     ))}
 
-                    {/* Goal Selection Buttons */}
+                    {/* Goal Selection Buttons - HORIZONTAL LAYOUT */}
                     {showGoalSelection && (
                         <div className="flex justify-start mb-4">
-                            <div className="ai-message max-w-full">
-                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4">
+                            <div className="ai-message max-w-full w-full">
+                                <div className="flex flex-wrap gap-3 mt-4">
                                     {goalOptions.map((goal) => (
                                         <button
                                             key={goal.id}
                                             onClick={() => handleGoalSelection(goal.id)}
-                                            className="text-left p-4 border-2 border-gray-200 rounded-xl hover:border-blue-600 hover:bg-blue-50 transition-all duration-200 group"
+                                            className="flex-1 min-w-[240px] text-left p-4 border-2 border-gray-200 rounded-xl hover:border-blue-600 hover:bg-blue-50 transition-all duration-200 group"
                                         >
                                             <div className="flex items-center space-x-3 mb-2">
                                                 <span className="text-2xl">{goal.icon}</span>

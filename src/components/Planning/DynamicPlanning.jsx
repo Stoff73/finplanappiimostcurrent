@@ -202,39 +202,7 @@ const DynamicPlanning = () => {
 
             {/* Quick Actions */}
             <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
-                <h4 className="text-lg font-semibold text-gray-900 mb-4">Quick Actions</h4>
-
                 <div className="grid grid-cols-1 gap-3">
-                    <button className="flex items-center justify-between p-3 border border-gray-200 rounded-lg hover:border-blue-300 hover:bg-blue-50 transition-colors group text-left">
-                        <div className="flex items-center space-x-3">
-                            <div className="w-8 h-8 bg-blue-50 rounded-lg flex items-center justify-center group-hover:bg-blue-100">
-                                <TrendingUp className="w-4 h-4 text-blue-600" />
-                            </div>
-                            <div>
-                                <p className="font-medium text-gray-900 group-hover:text-blue-800">
-                                    Review Progress
-                                </p>
-                                <p className="text-sm text-gray-600">See detailed breakdown</p>
-                            </div>
-                        </div>
-                        <ArrowRight className="w-4 h-4 text-gray-400 group-hover:text-blue-600" />
-                    </button>
-
-                    <button className="flex items-center justify-between p-3 border border-gray-200 rounded-lg hover:border-green-300 hover:bg-green-50 transition-colors group text-left">
-                        <div className="flex items-center space-x-3">
-                            <div className="w-8 h-8 bg-green-50 rounded-lg flex items-center justify-center group-hover:bg-green-100">
-                                <Star className="w-4 h-4 text-green-600" />
-                            </div>
-                            <div>
-                                <p className="font-medium text-gray-900 group-hover:text-green-800">
-                                    Get Recommendations
-                                </p>
-                                <p className="text-sm text-gray-600">Personalized advice</p>
-                            </div>
-                        </div>
-                        <ArrowRight className="w-4 h-4 text-gray-400 group-hover:text-green-600" />
-                    </button>
-
                     <button className="flex items-center justify-between p-3 border border-gray-200 rounded-lg hover:border-purple-300 hover:bg-purple-50 transition-colors group text-left">
                         <div className="flex items-center space-x-3">
                             <div className="w-8 h-8 bg-purple-50 rounded-lg flex items-center justify-center group-hover:bg-purple-100">
@@ -251,45 +219,6 @@ const DynamicPlanning = () => {
                     </button>
                 </div>
             </div>
-
-            {/* Data Summary for Selected Goal */}
-            {extractedData && Object.keys(extractedData).some(key =>
-                Array.isArray(extractedData[key]) ? extractedData[key].length > 0 : extractedData[key]
-            ) && (
-                    <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
-                        <h4 className="text-lg font-semibold text-gray-900 mb-4">Your Data</h4>
-
-                        <div className="grid grid-cols-2 gap-4">
-                            <div className="text-center p-3 bg-green-50 rounded-lg">
-                                <div className="text-xl font-bold text-green-600">
-                                    {extractedData.income?.length || 0}
-                                </div>
-                                <div className="text-sm text-green-700">Income Sources</div>
-                            </div>
-
-                            <div className="text-center p-3 bg-red-50 rounded-lg">
-                                <div className="text-xl font-bold text-red-600">
-                                    {extractedData.expenses?.length || 0}
-                                </div>
-                                <div className="text-sm text-red-700">Expense Categories</div>
-                            </div>
-
-                            <div className="text-center p-3 bg-blue-50 rounded-lg">
-                                <div className="text-xl font-bold text-blue-600">
-                                    {extractedData.goals?.length || 0}
-                                </div>
-                                <div className="text-sm text-blue-700">Financial Goals</div>
-                            </div>
-
-                            <div className="text-center p-3 bg-purple-50 rounded-lg">
-                                <div className="text-xl font-bold text-purple-600">
-                                    {extractedData.assets?.length || 0}
-                                </div>
-                                <div className="text-sm text-purple-700">Assets</div>
-                            </div>
-                        </div>
-                    </div>
-                )}
         </div>
     );
 };

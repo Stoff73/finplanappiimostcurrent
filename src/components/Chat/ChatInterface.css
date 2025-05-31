@@ -237,3 +237,222 @@
     max-width: 140px;
   }
 }
+
+/* Enhanced Chat Page Styles - Add to ChatInterface.css or create new file */
+
+/* Improved glassmorphism and modern effects */
+.chat-container-enhanced {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0.85) 100%);
+  backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  box-shadow:
+    0 8px 32px rgba(0, 0, 0, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+/* Enhanced card hover effects */
+.card-interactive-enhanced {
+  transition: all 300ms cubic-bezier(0.4, 0.0, 0.2, 1);
+  position: relative;
+  overflow: hidden;
+}
+
+.card-interactive-enhanced::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+  transition: left 600ms;
+  z-index: 1;
+}
+
+.card-interactive-enhanced:hover::before {
+  left: 100%;
+}
+
+.card-interactive-enhanced:hover {
+  transform: translateY(-4px) scale(1.02);
+  box-shadow:
+    0 20px 40px rgba(0, 0, 0, 0.15),
+    0 8px 16px rgba(30, 58, 138, 0.1);
+}
+
+/* Smooth scroll for planning panel */
+.planning-scroll-container {
+  scrollbar-width: thin;
+  scrollbar-color: #D1D5DB #F9FAFB;
+}
+
+.planning-scroll-container::-webkit-scrollbar {
+  width: 6px;
+}
+
+.planning-scroll-container::-webkit-scrollbar-track {
+  background: #F9FAFB;
+  border-radius: 3px;
+}
+
+.planning-scroll-container::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #D1D5DB 0%, #9CA3AF 100%);
+  border-radius: 3px;
+}
+
+.planning-scroll-container::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, #9CA3AF 0%, #6B7280 100%);
+}
+
+/* Enhanced message animations */
+.message-appear {
+  animation: messageSlideIn 400ms ease-out;
+}
+
+@keyframes messageSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(20px) scale(0.95);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Improved goal selection buttons */
+.goal-selection-enhanced {
+  background: linear-gradient(135deg, #F9FAFB 0%, #FFFFFF 100%);
+  border: 2px solid transparent;
+  background-clip: padding-box;
+  position: relative;
+  overflow: hidden;
+}
+
+.goal-selection-enhanced::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  padding: 2px;
+  background: linear-gradient(135deg, #E5E7EB, #F3F4F6);
+  border-radius: inherit;
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  z-index: -1;
+}
+
+.goal-selection-enhanced:hover {
+  background: linear-gradient(135deg, #EFF6FF 0%, #DBEAFE 100%);
+  border-color: #3B82F6;
+  transform: translateY(-2px);
+  box-shadow:
+    0 8px 20px rgba(59, 130, 246, 0.15),
+    0 3px 6px rgba(0, 0, 0, 0.1);
+}
+
+.goal-selection-enhanced:active {
+  transform: translateY(0) scale(0.98);
+}
+
+/* Enhanced typography with better spacing */
+.chat-title-enhanced {
+  background: linear-gradient(135deg, #1F2937 0%, #374151 100%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  letter-spacing: -0.3px;
+  font-weight: 800;
+}
+
+.chat-subtitle-enhanced {
+  color: #6B7280;
+  font-weight: 500;
+  letter-spacing: -0.1px;
+  line-height: 1.6;
+}
+
+/* Floating elements animation */
+@keyframes gentleFloat {
+
+  0%,
+  100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+
+  33% {
+    transform: translateY(-10px) rotate(1deg);
+  }
+
+  66% {
+    transform: translateY(5px) rotate(-1deg);
+  }
+}
+
+.floating-decoration {
+  animation: gentleFloat 8s ease-in-out infinite;
+}
+
+/* Enhanced input styling */
+.input-enhanced {
+  background: linear-gradient(135deg, #FFFFFF 0%, #F9FAFB 100%);
+  border: 2px solid #E5E7EB;
+  transition: all 200ms cubic-bezier(0.4, 0.0, 0.2, 1);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.input-enhanced:focus {
+  border-color: #1E3A8A;
+  background: #FFFFFF;
+  box-shadow:
+    inset 0 1px 3px rgba(0, 0, 0, 0.05),
+    0 0 0 4px rgba(30, 58, 138, 0.1);
+}
+
+/* Enhanced button styling */
+.btn-primary-enhanced {
+  background: linear-gradient(135deg, #1E3A8A 0%, #1D4ED8 100%);
+  border: none;
+  box-shadow:
+    0 4px 12px rgba(30, 58, 138, 0.3),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  transition: all 200ms cubic-bezier(0.4, 0.0, 0.2, 1);
+}
+
+.btn-primary-enhanced:hover:not(:disabled) {
+  background: linear-gradient(135deg, #1D4ED8 0%, #2563EB 100%);
+  transform: translateY(-1px);
+  box-shadow:
+    0 6px 16px rgba(30, 58, 138, 0.4),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+
+.btn-primary-enhanced:active:not(:disabled) {
+  transform: translateY(0) scale(0.98);
+  box-shadow:
+    0 2px 8px rgba(30, 58, 138, 0.3),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+
+/* Responsive improvements */
+@media (max-width: 1024px) {
+  .chat-container-enhanced {
+    margin: 0 1rem;
+  }
+
+  .goal-selection-enhanced {
+    margin-bottom: 0.5rem;
+  }
+}
+
+@media (max-width: 768px) {
+  .chat-title-enhanced {
+    font-size: 1.75rem;
+    line-height: 2.25rem;
+  }
+
+  .floating-decoration {
+    display: none;
+    /* Hide decorative elements on mobile */
+  }
+}

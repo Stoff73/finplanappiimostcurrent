@@ -8,6 +8,7 @@ import Chat from './pages/Chat';
 import Dashboard from './pages/Dashboard';
 import Export from './pages/Export';
 import Settings from './pages/Settings';
+import ProductDetail from './pages/ProductDetail';
 
 function App() {
   return (
@@ -21,6 +22,7 @@ function App() {
               <Route path="/dashboard" element={<Dashboard />} />
               <Route path="/export" element={<Export />} />
               <Route path="/settings" element={<Settings />} />
+              <Route path="/products/:type/:provider/:account" element={<ProductDetail />} />
             </Routes>
           </Layout>
         </Router>
@@ -30,8 +32,6 @@ function App() {
 }
 
 export default App;
-
-
 
 
 

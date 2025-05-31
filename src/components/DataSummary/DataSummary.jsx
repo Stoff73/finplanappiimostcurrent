@@ -89,6 +89,22 @@ const DataSummary = () => {
     const getSummaryCard = (cardConfig, data, emptyMessage) => {
         const { key, title, icon: Icon, color, bgColor } = cardConfig;
 
+        // Get darker background color for the main card
+        const getCardBgColor = (bgColor) => {
+            const colorMap = {
+                'bg-green-50': 'bg-green-100',
+                'bg-red-50': 'bg-red-100',
+                'bg-blue-50': 'bg-blue-100',
+                'bg-purple-50': 'bg-purple-100',
+                'bg-indigo-50': 'bg-indigo-100',
+                'bg-orange-50': 'bg-orange-100',
+                'bg-yellow-50': 'bg-yellow-100',
+                'bg-teal-50': 'bg-teal-100',
+                'bg-emerald-50': 'bg-emerald-100'
+            };
+            return colorMap[bgColor] || 'bg-gray-100';
+        };
+
         // Special handling for different data types
         let hasData = false;
         let cardData = null;
@@ -126,105 +142,107 @@ const DataSummary = () => {
         }
 
         return (
-            <div key={key} className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100">
-                <div className="flex items-center space-x-3 mb-4">
+            <div key={key} className={`${getCardBgColor(bgColor)} rounded-2xl p-5 shadow-sm border border-gray-200 flex-1 min-h-0 flex flex-col`}>
+                <div className="flex items-center space-x-3 mb-4 flex-shrink-0">
                     <div className={`w-10 h-10 ${bgColor} rounded-xl flex items-center justify-center`}>
                         <Icon className={`w-5 h-5 ${color}`} />
                     </div>
                     <h4 className="text-lg font-semibold text-gray-900">{title}</h4>
                 </div>
 
-                {hasData ? (
-                    <div className="space-y-2">
-                        {/* Income Data */}
-                        {key === 'income' && cardData.map((item, idx) => (
-                            <div key={idx} className="p-3 bg-green-50 rounded-lg">
-                                <p className="text-sm text-gray-700 mb-1">{item.text}</p>
-                                {item.amounts && item.amounts.length > 0 && (
-                                    <p className="text-lg font-bold text-green-600">
-                                        £{item.amounts[0].toLocaleString()}
-                                    </p>
-                                )}
-                            </div>
-                        ))}
+                <div className="flex-1 min-h-0">
+                    {hasData ? (
+                        <div className="space-y-2 h-full overflow-y-auto">
+                            {/* Income Data */}
+                            {key === 'income' && cardData.map((item, idx) => (
+                                <div key={idx} className="p-3 bg-green-50 rounded-lg">
+                                    <p className="text-sm text-gray-700 mb-1">{item.text}</p>
+                                    {item.amounts && item.amounts.length > 0 && (
+                                        <p className="text-lg font-bold text-green-600">
+                                            £{item.amounts[0].toLocaleString()}
+                                        </p>
+                                    )}
+                                </div>
+                            ))}
 
-                        {/* Expenses Data */}
-                        {key === 'expenses' && cardData.map((item, idx) => (
-                            <div key={idx} className="p-3 bg-red-50 rounded-lg">
-                                <p className="text-sm text-gray-700 mb-1">{item.text}</p>
-                                {item.amounts && item.amounts.length > 0 && (
-                                    <p className="text-lg font-bold text-red-600">
-                                        £{item.amounts[0].toLocaleString()}
-                                    </p>
-                                )}
-                            </div>
-                        ))}
+                            {/* Expenses Data */}
+                            {key === 'expenses' && cardData.map((item, idx) => (
+                                <div key={idx} className="p-3 bg-red-50 rounded-lg">
+                                    <p className="text-sm text-gray-700 mb-1">{item.text}</p>
+                                    {item.amounts && item.amounts.length > 0 && (
+                                        <p className="text-lg font-bold text-red-600">
+                                            £{item.amounts[0].toLocaleString()}
+                                        </p>
+                                    )}
+                                </div>
+                            ))}
 
-                        {/* Goals Data */}
-                        {key === 'goals' && cardData.map((item, idx) => (
-                            <div key={idx} className="p-3 bg-blue-50 rounded-lg">
-                                <p className="text-sm text-gray-700 mb-1">{item.text}</p>
-                                {item.type && item.type.length > 0 && (
-                                    <div className="flex flex-wrap gap-1 mt-2">
-                                        {item.type.map((goalType, i) => (
-                                            <span key={i} className="px-2 py-1 bg-blue-100 text-blue-700 text-xs rounded-full">
-                                                {goalType}
-                                            </span>
-                                        ))}
-                                    </div>
-                                )}
-                                {item.amounts && item.amounts.length > 0 && (
-                                    <p className="text-lg font-bold text-blue-600 mt-2">
-                                        £{item.amounts[0].toLocaleString()}
-                                    </p>
-                                )}
-                            </div>
-                        ))}
+                            {/* Goals Data */}
+                            {key === 'goals' && cardData.map((item, idx) => (
+                                <div key={idx} className="p-3 bg-blue-50 rounded-lg">
+                                    <p className="text-sm text-gray-700 mb-1">{item.text}</p>
+                                    {item.type && item.type.length > 0 && (
+                                        <div className="flex flex-wrap gap-1 mt-2">
+                                            {item.type.map((goalType, i) => (
+                                                <span key={i} className="px-2 py-1 bg-blue-100 text-blue-700 text-xs rounded-full">
+                                                    {goalType}
+                                                </span>
+                                            ))}
+                                        </div>
+                                    )}
+                                    {item.amounts && item.amounts.length > 0 && (
+                                        <p className="text-lg font-bold text-blue-600 mt-2">
+                                            £{item.amounts[0].toLocaleString()}
+                                        </p>
+                                    )}
+                                </div>
+                            ))}
 
-                        {/* Risk Tolerance Data */}
-                        {(key === 'riskTolerance' || key === 'risk') && (
-                            <div className={`p-3 rounded-lg ${cardData.level === 'low' ? 'bg-green-50' :
-                                cardData.level === 'high' ? 'bg-red-50' : 'bg-yellow-50'
-                                }`}>
-                                <p className="text-sm text-gray-700 mb-1">{cardData.text}</p>
-                                <p className={`text-lg font-bold ${cardData.level === 'low' ? 'text-green-600' :
-                                    cardData.level === 'high' ? 'text-red-600' : 'text-yellow-600'
+                            {/* Risk Tolerance Data */}
+                            {(key === 'riskTolerance' || key === 'risk') && (
+                                <div className={`p-3 rounded-lg ${cardData.level === 'low' ? 'bg-green-50' :
+                                    cardData.level === 'high' ? 'bg-red-50' : 'bg-yellow-50'
                                     }`}>
-                                    {cardData.level.charAt(0).toUpperCase() + cardData.level.slice(1)} Risk
-                                </p>
-                            </div>
-                        )}
-
-                        {/* Assets Data */}
-                        {key === 'assets' && cardData.map((item, idx) => (
-                            <div key={idx} className="p-3 bg-indigo-50 rounded-lg">
-                                <p className="text-sm text-gray-700 mb-1">{item.text}</p>
-                                {item.amounts && item.amounts.length > 0 && (
-                                    <p className="text-lg font-bold text-indigo-600">
-                                        £{item.amounts[0].toLocaleString()}
+                                    <p className="text-sm text-gray-700 mb-1">{cardData.text}</p>
+                                    <p className={`text-lg font-bold ${cardData.level === 'low' ? 'text-green-600' :
+                                        cardData.level === 'high' ? 'text-red-600' : 'text-yellow-600'
+                                        }`}>
+                                        {cardData.level.charAt(0).toUpperCase() + cardData.level.slice(1)} Risk
                                     </p>
-                                )}
-                            </div>
-                        ))}
+                                </div>
+                            )}
 
-                        {/* Debts Data */}
-                        {key === 'debts' && cardData.map((item, idx) => (
-                            <div key={idx} className="p-3 bg-orange-50 rounded-lg">
-                                <p className="text-sm text-gray-700 mb-1">{item.text}</p>
-                                {item.amounts && item.amounts.length > 0 && (
-                                    <p className="text-lg font-bold text-orange-600">
-                                        £{item.amounts[0].toLocaleString()}
-                                    </p>
-                                )}
-                            </div>
-                        ))}
-                    </div>
-                ) : (
-                    <div className="text-center py-6">
-                        <AlertCircle className="w-8 h-8 text-gray-300 mx-auto mb-2" />
-                        <p className="text-sm text-gray-500">{emptyMessage}</p>
-                    </div>
-                )}
+                            {/* Assets Data */}
+                            {key === 'assets' && cardData.map((item, idx) => (
+                                <div key={idx} className="p-3 bg-indigo-50 rounded-lg">
+                                    <p className="text-sm text-gray-700 mb-1">{item.text}</p>
+                                    {item.amounts && item.amounts.length > 0 && (
+                                        <p className="text-lg font-bold text-indigo-600">
+                                            £{item.amounts[0].toLocaleString()}
+                                        </p>
+                                    )}
+                                </div>
+                            ))}
+
+                            {/* Debts Data */}
+                            {key === 'debts' && cardData.map((item, idx) => (
+                                <div key={idx} className="p-3 bg-orange-50 rounded-lg">
+                                    <p className="text-sm text-gray-700 mb-1">{item.text}</p>
+                                    {item.amounts && item.amounts.length > 0 && (
+                                        <p className="text-lg font-bold text-orange-600">
+                                            £{item.amounts[0].toLocaleString()}
+                                        </p>
+                                    )}
+                                </div>
+                            ))}
+                        </div>
+                    ) : (
+                        <div className="text-center py-6 flex-1 flex flex-col justify-center">
+                            <AlertCircle className="w-8 h-8 text-gray-300 mx-auto mb-2" />
+                            <p className="text-sm text-gray-500">{emptyMessage}</p>
+                        </div>
+                    )}
+                </div>
             </div>
         );
     };
@@ -255,12 +273,8 @@ const DataSummary = () => {
 
     return (
         <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
-            <h3 className="text-xl font-semibold text-gray-900 mb-6">
-                {selectedGoal.label} - Data Summary
-            </h3>
-
-            {/* Goal-Specific Data Cards Grid */}
-            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {/* Goal-Specific Data Cards Grid - HORIZONTAL */}
+            <div className="flex gap-4 min-h-0">
                 {goalCards.map((cardConfig) =>
                     getSummaryCard(
                         cardConfig,
@@ -274,5 +288,3 @@ const DataSummary = () => {
 };
 
 export default DataSummary;
-  
-
