@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bank Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+            background-color: #f0f2f5;
+            color: #333;
+        }
+
+        /* Header Styles */
+        .header {
+            background-color: white;
+            display: flex;
+            align-items: center;
+            padding: 0.5rem 2rem;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 1000;
+            height: 60px;
+        }
+
+        .logo-section {
+            background-color: #2c3e50;
+            color: white;
+            padding: 1rem 2rem;
+            margin: -0.5rem -2rem;
+            margin-right: 2rem;
+            height: 60px;
+            display: flex;
+            align-items: center;
+            font-weight: bold;
+        }
+
+        .search-bar {
+            flex: 1;
+            max-width: 400px;
+            margin: 0 2rem;
+        }
+
+        .search-bar input {
+            width: 100%;
+            padding: 0.5rem 1rem;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            font-size: 12px;
+        }
+
+        .theme-toggle {
+            display: flex;
+            gap: 0.5rem;
+            align-items: center;
+        }
+
+        /* Sidebar Styles */
+        .sidebar {
+            position: fixed;
+            left: 0;
+            top: 60px;
+            bottom: 0;
+            width: 200px;
+            background-color: white;
+            box-shadow: 2px 0 4px rgba(0, 0, 0, 0.1);
+            padding: 1rem 0;
+            overflow-y: auto;
+        }
+
+        .sidebar-item {
+            padding: 0.75rem 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            color: #555;
+        }
+
+        .sidebar-item:hover {
+            background-color: #f5f5f5;
+        }
+
+        .sidebar-item.active {
+            background-color: #ff9800;
+            color: white;
+        }
+
+        .sidebar-icon {
+            width: 20px;
+            height: 20px;
+            opacity: 0.7;
+        }
+
+        /* Main Content */
+        .main-content {
+            margin-left: 200px;
+            margin-top: 60px;
+            padding: 1.5rem;
+            min-height: calc(100vh - 60px);
+        }
+
+        /* Tabs */
+        .tabs {
+            display: flex;
+            gap: 2rem;
+            border-bottom: 2px solid #eee;
+            margin-bottom: 1.5rem;
+            background-color: white;
+            padding: 0 1rem;
+            border-radius: 8px 8px 0 0;
+        }
+
+        .tab {
+            padding: 1rem 0;
+            cursor: pointer;
+            position: relative;
+            color: #666;
+            font-weight: 500;
+        }
+
+        .tab.active {
+            color: #333;
+        }
+
+        .tab.active::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background-color: #ff9800;
+        }
+
+        /* Dashboard Grid */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .card {
+            background-color: white;
+            border-radius: 8px;
+            padding: 1.5rem;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .card-title {
+            font-size: 14px;
+            color: #666;
+            font-weight: 500;
+        }
+
+        .balance-amount {
+            font-size: 28px;
+            font-weight: bold;
+            margin: 0.5rem 0;
+        }
+
+        .balance-update {
+            font-size: 12px;
+            color: #666;
+        }
+
+        /* Score Gauge */
+        .score-container {
+            text-align: center;
+        }
+
+        .score-gauge {
+            position: relative;
+            width: 150px;
+            height: 75px;
+            margin: 0 auto;
+        }
+
+        .gauge-arc {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 150px;
+            border-radius: 150px 150px 0 0;
+            background: conic-gradient(from 180deg at 50% 100%,
+                    #4caf50 0deg 60deg,
+                    #ffeb3b 60deg 120deg,
+                    #ff9800 120deg 160deg,
+                    #f44336 160deg 180deg);
+            clip-path: polygon(0 0, 100% 0, 100% 50%, 0 50%);
+        }
+
+        .gauge-center {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            right: 20px;
+            bottom: 0;
+            background: white;
+            border-radius: 110px 110px 0 0;
+        }
+
+        .gauge-value {
+            position: absolute;
+            top: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 28px;
+            font-weight: bold;
+        }
+
+        .gauge-label {
+            position: absolute;
+            bottom: -20px;
+            left: 0;
+            right: 0;
+            text-align: center;
+            font-size: 12px;
+            color: #666;
+        }
+
+        /* Customer Info */
+        .customer-info {
+            background-color: white;
+            border-radius: 8px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        .info-item {
+            padding: 0.5rem 0;
+        }
+
+        .info-label {
+            font-size: 12px;
+            color: #666;
+            margin-bottom: 0.25rem;
+        }
+
+        .info-value {
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        /* Tables */
+        .table-container {
+            background-color: white;
+            border-radius: 8px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th {
+            text-align: left;
+            padding: 0.75rem;
+            border-bottom: 2px solid #eee;
+            font-size: 12px;
+            color: #666;
+            font-weight: 500;
+        }
+
+        td {
+            padding: 0.75rem;
+            border-bottom: 1px solid #f5f5f5;
+            font-size: 14px;
+        }
+
+        /* Buttons */
+        .btn {
+            padding: 0.5rem 1rem;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: opacity 0.2s;
+        }
+
+        .btn:hover {
+            opacity: 0.8;
+        }
+
+        .btn-primary {
+            background-color: #ff9800;
+            color: white;
+        }
+
+        .btn-link {
+            background: none;
+            color: #ff9800;
+            text-decoration: none;
+            padding: 0;
+        }
+
+        /* Charts */
+        .chart-container {
+            height: 200px;
+            position: relative;
+        }
+
+        .pie-chart {
+            width: 200px;
+            height: 200px;
+            margin: 0 auto;
+        }
+
+        /* Footer */
+        .footer {
+            position: fixed;
+            bottom: 0;
+            left: 200px;
+            right: 0;
+            background-color: #2c3e50;
+            color: white;
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .warning-message {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: #ff9800;
+        }
+
+        /* Quick Links */
+        .quick-links {
+            display: flex;
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        .quick-link-btn {
+            background-color: #2c3e50;
+            color: white;
+            padding: 0.75rem 1.5rem;
+            border-radius: 4px;
+            border: none;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        /* Responsive adjustments */
+        @media (max-width: 1200px) {
+            .dashboard-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                transform: translateX(-100%);
+            }
+
+            .main-content {
+                margin-left: 0;
+            }
+
+            .footer {
+                left: 0;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="logo-section">
+            ☰ Bank Logo
+        </div>
+        <div class="search-bar">
+            <input type="text" placeholder="Search">
+        </div>
+        <div class="header-right">
+            <span>🔔</span>
+            <div class="theme-toggle">
+                <span>☀️ Light</span>
+                <span>🌙 Dark</span>
+            </div>
+            <div>
+                Welcome ABC.<br>
+                Last Login: Dec, 00, 20XX | 10:12 AM IST
+            </div>
+        </div>
+    </header>
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <div class="sidebar-item active">
+            <span class="sidebar-icon">🏠</span>
+            <span>Account</span>
+        </div>
+        <div class="sidebar-item">
+            <span class="sidebar-icon">💳</span>
+            <span>Cards</span>
+        </div>
+        <div class="sidebar-item">
+            <span class="sidebar-icon">💰</span>
+            <span>Loan</span>
+        </div>
+        <div class="sidebar-item">
+            <span class="sidebar-icon">📊</span>
+            <span>IRS</span>
+        </div>
+        <div class="sidebar-item">
+            <span class="sidebar-icon">📄</span>
+            <span>EFT</span>
+        </div>
+        <div class="sidebar-item">
+            <span class="sidebar-icon">📈</span>
+            <span>Shares</span>
+        </div>
+        <div class="sidebar-item">
+            <span class="sidebar-icon">💱</span>
+            <span>Money Exchange</span>
+        </div>
+        <div class="sidebar-item">
+            <span class="sidebar-icon">🔐</span>
+            <span>Change Password</span>
+        </div>
+        <div class="sidebar-item">
+            <span class="sidebar-icon">👤</span>
+            <span>Your Profile</span>
+        </div>
+        <div class="sidebar-item">
+            <span class="sidebar-icon">🚪</span>
+            <span>Logout</span>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <!-- Tabs -->
+        <div class="tabs">
+            <div class="tab active">Account Summary</div>
+            <div class="tab">Transactions</div>
+            <div class="tab">Insurance</div>
+            <div class="tab">Offers</div>
+            <div class="tab">Awards & Referrals</div>
+        </div>
+
+        <!-- Dashboard Grid -->
+        <div class="dashboard-grid">
+            <!-- Current Balance -->
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">Current Balance</h3>
+                    <button class="btn-link">Email</button>
+                </div>
+                <div class="balance-amount">$ 51,52,623.23</div>
+                <div class="balance-update">(Last updated: 00/00/20XX)</div>
+                <canvas id="balanceChart" width="300" height="100"></canvas>
+            </div>
+
+            <!-- Score -->
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">Score</h3>
+                </div>
+                <div class="score-container">
+                    <div class="score-gauge">
+                        <div class="gauge-arc"></div>
+                        <div class="gauge-center"></div>
+                        <div class="gauge-value">797</div>
+                    </div>
+                    <div class="gauge-label">
+                        <span>0</span>
+                        <span style="float: right;">900</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Cards -->
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">Cards 1/2</h3>
+                    <span>← →</span>
+                </div>
+                <div style="text-align: center; padding: 2rem 0;">
+                    <div style="font-size: 12px; color: #666;">•••••••••••••0000</div>
+                    <button class="btn-link" style="margin-top: 1rem;">View Statement</button>
+                </div>
+            </div>
+
+            <!-- Credit Utilised -->
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">Credit Utilised</h3>
+                </div>
+                <div style="text-align: center;">
+                    <div style="font-size: 20px; color: #ff9800; font-weight: bold;">+21,520</div>
+                    <div style="font-size: 12px; color: #666; margin-top: 0.5rem;">Credit Limit $78,480</div>
+                    <button class="btn-link" style="margin-top: 1rem;">View Details | Generate Statement</button>
+                </div>
+            </div>
+
+            <!-- Reward Points -->
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">Reward Points</h3>
+                </div>
+                <div style="text-align: center;">
+                    <div style="font-size: 24px; font-weight: bold;">78,480 points</div>
+                    <div
+                        style="background: linear-gradient(90deg, #ff9800 70%, #eee 70%); height: 8px; border-radius: 4px; margin: 1rem 0;">
+                    </div>
+                    <button class="btn btn-primary" style="margin-top: 1rem;">Redeem</button>
+                    <div style="margin-top: 0.5rem;">
+                        <button class="btn-link">Redeem History</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Customer Information -->
+        <div class="customer-info">
+            <h3 style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 1rem;">
+                <span>🔒</span> Customer Information
+                <button class="btn-link" style="margin-left: auto;">✏️ Edit Details</button>
+            </h3>
+            <div class="info-grid">
+                <div class="info-item">
+                    <div class="info-label">A/C Number</div>
+                    <div class="info-value">0000 0000 0000</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">IFSC Code</div>
+                    <div class="info-value">000000</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">Country</div>
+                    <div class="info-value">Add Country Name</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">Phone No.</div>
+                    <div class="info-value">0-000 000 0000</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">Name</div>
+                    <div class="info-value">Add Full Name</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">Account Type</div>
+                    <div class="info-value">Add Account Type</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">Branch</div>
+                    <div class="info-value">Add Branch Name</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Transactions -->
+        <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 1.5rem;">
+            <!-- Last 10 Interactions -->
+            <div class="table-container">
+                <div class="card-header">
+                    <h3 class="card-title">🎯 Last 10 Interactions</h3>
+                    <button class="btn-link">View All Interactions →</button>
+                </div>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Date & Time</th>
+                            <th>Duration</th>
+                            <th>Source</th>
+                            <th>Call Reason</th>
+                            <th>Details</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>10/12/20XX - 18:20 pm</td>
+                            <td>3:37</td>
+                            <td>Phone</td>
+                            <td>Chequebook Requested</td>
+                            <td><button class="btn-link">View Details</button></td>
+                        </tr>
+                        <tr>
+                            <td>10/12/20XX - 18:20 pm</td>
+                            <td>10:30</td>
+                            <td>Phone</td>
+                            <td>Phone Number Updation</td>
+                            <td><button class="btn-link">View Details</button></td>
+                        </tr>
+                        <tr>
+                            <td>10/12/20XX - 18:20 pm</td>
+                            <td>6:40</td>
+                            <td>Mail</td>
+                            <td>Balance Enquiry</td>
+                            <td><button class="btn-link">View Details</button></td>
+                        </tr>
+                        <tr>
+                            <td>10/12/20XX - 18:20 pm</td>
+                            <td>9:52</td>
+                            <td>Phone</td>
+                            <td>A/C Transaction</td>
+                            <td><button class="btn-link">View Details</button></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Recent Transactions -->
+            <div class="table-container">
+                <div class="card-header">
+                    <h3 class="card-title">📄 Recent Transactions</h3>
+                    <button class="btn-link">Send on Email</button>
+                </div>
+                <div style="margin-top: 1rem;">
+                    <button class="btn btn-primary" style="margin-right: 0.5rem;">All</button>
+                    <button class="btn" style="background: #eee;">Last 7 days</button>
+                    <button class="btn" style="background: #eee;">Last Week</button>
+                    <button class="btn" style="background: #eee;">Last Month</button>
+                </div>
+                <div style="margin-top: 1rem;">
+                    <div style="padding: 0.75rem 0; border-bottom: 1px solid #f5f5f5;">
+                        <div style="display: flex; justify-content: space-between;">
+                            <div>
+                                <div>Add text here</div>
+                                <div style="font-size: 12px; color: #666;">Dec 9, 20XX at 9:30 pm</div>
+                            </div>
+                            <div style="text-align: right;">
+                                <div style="color: #f44336;">-$2500.00</div>
+                                <button class="btn-link" style="font-size: 12px;">Details ></button>
+                            </div>
+                        </div>
+                    </div>
+                    <div style="padding: 0.75rem 0; border-bottom: 1px solid #f5f5f5;">
+                        <div style="display: flex; justify-content: space-between;">
+                            <div>
+                                <div>Add text here</div>
+                                <div style="font-size: 12px; color: #666;">Dec 9, 20XX at 9:30 pm</div>
+                            </div>
+                            <div style="text-align: right;">
+                                <div style="color: #f44336;">-$2500.00</div>
+                                <button class="btn-link" style="font-size: 12px;">Details ></button>
+                            </div>
+                        </div>
+                    </div>
+                    <button class="btn btn-primary" style="width: 100%; margin-top: 1rem;">More Info</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Analytics Section -->
+        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1.5rem; margin-top: 1.5rem;">
+            <!-- Spend Analysis -->
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">📊 Spend Analysis</h3>
+                    <div>
+                        <button class="btn-link">View Details</button>
+                        <select style="margin-left: 1rem; padding: 0.25rem;">
+                            <option>20XX</option>
+                        </select>
+                    </div>
+                </div>
+                <canvas id="spendChart" width="300" height="200"></canvas>
+                <div style="display: flex; gap: 1rem; margin-top: 1rem; font-size: 12px;">
+                    <span>■ Home & Utilities</span>
+                    <span>■ Insurance & Savings</span>
+                </div>
+            </div>
+
+            <!-- All Expenses -->
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">💰 All Expenses</h3>
+                    <select style="padding: 0.25rem;">
+                        <option>Monthly</option>
+                    </select>
+                </div>
+                <canvas id="expenseChart" width="200" height="200"></canvas>
+                <div style="text-align: center; margin-top: 1rem;">
+                    <div style="display: flex; justify-content: center; gap: 1rem; font-size: 12px;">
+                        <span>■ Income</span>
+                        <span>■ Saving</span>
+                        <span>■ Expenses</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Customer Journey -->
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">👥 Customer Journey</h3>
+                    <button class="btn-link">View Details</button>
+                </div>
+                <div style="font-size: 12px; color: #666;">Joined Since 20XX</div>
+                <canvas id="journeyChart" width="300" height="150"></canvas>
+                <div style="text-align: center; font-size: 10px; color: #666; margin-top: 0.5rem;">
+                    20XX 20XX 20XX 20XX 20XX 20XX 20XX 20XX 20XX 20XX 20XX
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Links -->
+        <div class="card" style="margin-top: 1.5rem;">
+            <h3 class="card-title">Quick Links</h3>
+            <div class="quick-links">
+                <button class="quick-link-btn">Add Link 1</button>
+                <button class="quick-link-btn">Add Link 2</button>
+                <button class="quick-link-btn">Add Link 3</button>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="warning-message">
+            ⚠️ Action needed: Password Expiring on 17 Dec 20XX <a href="#"
+                style="color: #ff9800; margin-left: 1rem;">Change Now</a>
+        </div>
+        <div>Powered by Logo</div>
+    </footer>
+
+    <script>
+        // Balance Chart
+        const balanceCtx = document.getElementById('balanceChart').getContext('2d');
+        const gradient = balanceCtx.createLinearGradient(0, 0, 0, 100);
+        gradient.addColorStop(0, 'rgba(255, 152, 0, 0.3)');
+        gradient.addColorStop(1, 'rgba(255, 152, 0, 0)');
+
+        balanceCtx.fillStyle = gradient;
+        balanceCtx.beginPath();
+        balanceCtx.moveTo(0, 80);
+        balanceCtx.quadraticCurveTo(50, 40, 100, 60);
+        balanceCtx.quadraticCurveTo(150, 80, 200, 40);
+        balanceCtx.quadraticCurveTo(250, 0, 300, 30);
+        balanceCtx.lineTo(300, 100);
+        balanceCtx.lineTo(0, 100);
+        balanceCtx.fill();
+
+        balanceCtx.strokeStyle = '#ff9800';
+        balanceCtx.lineWidth = 2;
+        balanceCtx.beginPath();
+        balanceCtx.moveTo(0, 80);
+        balanceCtx.quadraticCurveTo(50, 40, 100, 60);
+        balanceCtx.quadraticCurveTo(150, 80, 200, 40);
+        balanceCtx.quadraticCurveTo(250, 0, 300, 30);
+        balanceCtx.stroke();
+
+        // Spend Analysis Chart
+        const spendCtx = document.getElementById('spendChart').getContext('2d');
+        const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+        // Draw axis
+        spendCtx.strokeStyle = '#ddd';
+        spendCtx.beginPath();
+        spendCtx.moveTo(30, 170);
+        spendCtx.lineTo(280, 170);
+        spendCtx.stroke();
+
+        // Draw line chart
+        spendCtx.strokeStyle = '#ff9800';
+        spendCtx.lineWidth = 2;
+        spendCtx.beginPath();
+
+        const spendData = [50, 70, 60, 80, 70, 90, 75, 85, 65, 80, 70, 85];
+        spendData.forEach((value, index) => {
+            const x = 30 + (index * 20);
+            const y = 170 - (value * 1.5);
+            if (index === 0) {
+                spendCtx.moveTo(x, y);
+            } else {
+                spendCtx.lineTo(x, y);
+            }
+        });
+        spendCtx.stroke();
+
+        // Draw month labels
+        spendCtx.fillStyle = '#666';
+        spendCtx.font = '10px Arial';
+        months.forEach((month, index) => {
+            spendCtx.fillText(month, 25 + (index * 20), 185);
+        });
+
+        // Expense Pie Chart
+        const expenseCtx = document.getElementById('expenseChart').getContext('2d');
+        const centerX = 100;
+        const centerY = 100;
+        const radius = 80;
+
+        // Draw pie sections
+        const sections = [
+            { color: '#ff9800', start: 0, end: 0.4 },
+            { color: '#ffb74d', start: 0.4, end: 0.7 },
+            { color: '#ffe082', start: 0.7, end: 1 }
+        ];
+
+        sections.forEach(section => {
+            expenseCtx.fillStyle = section.color;
+            expenseCtx.beginPath();
+            expenseCtx.moveTo(centerX, centerY);
+            expenseCtx.arc(centerX, centerY, radius,
+                section.start * 2 * Math.PI - Math.PI / 2,
+                section.end * 2 * Math.PI - Math.PI / 2);
+            expenseCtx.fill();
+        });
+
+        // Draw center text
+        expenseCtx.fillStyle = 'white';
+        expenseCtx.beginPath();
+        expenseCtx.arc(centerX, centerY, radius * 0.6, 0, 2 * Math.PI);
+        expenseCtx.fill();
+
+        expenseCtx.fillStyle = '#333';
+        expenseCtx.font = '12px Arial';
+        expenseCtx.textAlign = 'center';
+        expenseCtx.fillText('Savings', centerX, centerY - 5);
+        expenseCtx.font = '16px Arial';
+        expenseCtx.fillText('$25000', centerX, centerY + 10);
+
+        // Customer Journey Chart
+        const journeyCtx = document.getElementById('journeyChart').getContext('2d');
+        const barWidth = 20;
+        const barSpacing = 5;
+        const journeyData = [40, 60, 80, 100, 70, 90, 110, 80, 95, 75, 100];
+
+        journeyData.forEach((value, index) => {
+            const x = 10 + index * (barWidth + barSpacing);
+            const barHeight = value;
+            const y = 150 - barHeight;
+
+            const gradient = journeyCtx.createLinearGradient(0, y, 0, 150);
+            gradient.addColorStop(0, '#ff9800');
+            gradient.addColorStop(1, '#ffcc80');
+
+            journeyCtx.fillStyle = gradient;
+            journeyCtx.fillRect(x, y, barWidth, barHeight);
+        });
+
+        // Add interactivity
+        document.querySelectorAll('.sidebar-item').forEach(item => {
+            item.addEventListener('click', function () {
+                document.querySelector('.sidebar-item.active').classList.remove('active');
+                this.classList.add('active');
+            });
+        });
+
+        document.querySelectorAll('.tab').forEach(tab => {
+            tab.addEventListener('click', function () {
+                document.querySelector('.tab.active').classList.remove('active');
+                this.classList.add('active');
+            });
+        });
+    </script>
+</body>
+
+</html>

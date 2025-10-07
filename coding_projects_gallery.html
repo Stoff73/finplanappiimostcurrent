@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Coding Projects</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 2rem;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 3rem;
+            color: white;
+        }
+
+        h1 {
+            font-size: 3rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .subtitle {
+            font-size: 1.2rem;
+            opacity: 0.9;
+            font-weight: 300;
+        }
+
+        .back-link {
+            position: absolute;
+            top: 2rem;
+            left: 2rem;
+            color: white;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 1rem;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 50px;
+            transition: all 0.3s ease;
+        }
+
+        .back-link:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: translateX(-5px);
+        }
+
+        .gallery {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 2rem;
+            padding: 1rem;
+        }
+
+        .project-card {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            transition: all 0.3s ease;
+            cursor: pointer;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            text-decoration: none;
+            color: inherit;
+            display: block;
+        }
+
+        .project-card:hover {
+            transform: translateY(-10px) scale(1.02);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
+        }
+
+        .project-thumbnail {
+            width: 100%;
+            height: 250px;
+            background: linear-gradient(45deg, #f0f2f5, #e9ecef);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .project-thumbnail img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .project-thumbnail::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(45deg, transparent 30%, rgba(255, 255, 255, 0.1) 50%, transparent 70%);
+            transform: translateX(-100%);
+            transition: transform 0.6s;
+        }
+
+        .project-card:hover .project-thumbnail::before {
+            transform: translateX(100%);
+        }
+
+        .thumbnail-placeholder {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: #667eea;
+            text-align: center;
+            padding: 1rem;
+        }
+
+        .project-1 {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .project-2 {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .project-3 {
+            background: linear-gradient(135deg, #3B82F6 0%, #1E40AF 100%);
+            color: white;
+        }
+
+        .app-icon {
+            font-size: 3rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .project-info {
+            padding: 1.5rem;
+        }
+
+        .project-title {
+            font-size: 1.4rem;
+            font-weight: 600;
+            color: #2c3e50;
+            margin-bottom: 0.5rem;
+        }
+
+        .project-description {
+            color: #7f8c8d;
+            line-height: 1.6;
+            margin-bottom: 1rem;
+        }
+
+        .project-tech {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+
+        .tech-tag {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            padding: 0.3rem 0.8rem;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 500;
+        }
+
+        .launch-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(102, 126, 234, 0.9);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            color: white;
+            font-size: 1.2rem;
+            font-weight: 600;
+        }
+
+        .project-card:hover .launch-overlay {
+            opacity: 1;
+        }
+
+        @media (max-width: 768px) {
+            body {
+                padding: 1rem;
+            }
+
+            h1 {
+                font-size: 2rem;
+            }
+
+            .gallery {
+                grid-template-columns: 1fr;
+            }
+
+            .back-link {
+                position: static;
+                margin-bottom: 1rem;
+                display: inline-flex;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <a href="/" class="back-link">
+        <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+        </svg>
+        Back to Home
+    </a>
+
+    <div class="container">
+        <header>
+            <h1>My Coding Projects</h1>
+            <p class="subtitle">Click on any project to launch the application</p>
+        </header>
+
+        <div class="gallery">
+            <!-- Coding Project Tracker -->
+            <a href="codingProject.html" class="project-card">
+                <div class="project-thumbnail">
+                    <div class="thumbnail-placeholder project-1">
+                        <div>
+                            <div class="app-icon">📊</div>
+                            <div>Coding Project Tracker</div>
+                        </div>
+                    </div>
+                    <div class="launch-overlay">
+                        🚀 Launch App
+                    </div>
+                </div>
+                <div class="project-info">
+                    <h3 class="project-title">Coding Project Tracker</h3>
+                    <p class="project-description">A comprehensive project management tool designed for developers to
+                        track their coding projects, manage tasks, set priorities, and monitor progress with an
+                        intuitive interface.</p>
+                    <div class="project-tech">
+                        <span class="tech-tag">HTML5</span>
+                        <span class="tech-tag">CSS3</span>
+                        <span class="tech-tag">JavaScript</span>
+                        <span class="tech-tag">LocalStorage</span>
+                    </div>
+                </div>
+            </a>
+
+            <!-- Fasting Phase Tracker -->
+            <a href="fastingTwo.html" class="project-card">
+                <div class="project-thumbnail">
+                    <div class="thumbnail-placeholder project-2">
+                        <div>
+                            <div class="app-icon">⏱️</div>
+                            <div>Fasting Phase Tracker</div>
+                        </div>
+                    </div>
+                    <div class="launch-overlay">
+                        🚀 Launch App
+                    </div>
+                </div>
+                <div class="project-info">
+                    <h3 class="project-title">Fasting Phase Tracker</h3>
+                    <p class="project-description">An intelligent intermittent fasting companion that tracks your
+                        fasting phases, provides real-time progress updates, and helps you maintain your fasting
+                        schedule with visual indicators and reminders.</p>
+                    <div class="project-tech">
+                        <span class="tech-tag">Mobile-First</span>
+                        <span class="tech-tag">Progressive Web App</span>
+                        <span class="tech-tag">JavaScript</span>
+                        <span class="tech-tag">CSS Animations</span>
+                    </div>
+                </div>
+            </a>
+
+            <!-- Gym Tracker with Supabase -->
+            <a href="gym_supabase.html" class="project-card">
+                <div class="project-thumbnail">
+                    <div class="thumbnail-placeholder project-3">
+                        <div>
+                            <div class="app-icon">💪</div>
+                            <div>Gym Tracker Pro</div>
+                        </div>
+                    </div>
+                    <div class="launch-overlay">
+                        🚀 Launch App
+                    </div>
+                </div>
+                <div class="project-info">
+                    <h3 class="project-title">Gym Tracker Pro</h3>
+                    <p class="project-description">A powerful fitness tracking application with real-time data sync,
+                        workout logging, progress analytics, and personalized training recommendations powered by
+                        Supabase backend.</p>
+                    <div class="project-tech">
+                        <span class="tech-tag">Supabase</span>
+                        <span class="tech-tag">Tailwind CSS</span>
+                        <span class="tech-tag">JavaScript</span>
+                        <span class="tech-tag">Real-time Sync</span>
+                    </div>
+                </div>
+            </a>
+
+            <!-- Financial Plan -->
+            <a href="/finplan/" class="project-card">
+                <div class="project-thumbnail">
+                    <div class="thumbnail-placeholder project-3">
+                        <div>
+                            <div class="app-icon">💰</div>
+                            <div>Financial Planner</div>
+                        </div>
+                    </div>
+                    <div class="launch-overlay">
+                        🚀 Launch App
+                    </div>
+                </div>
+                <div class="project-info">
+                    <h3 class="project-title">FinPlan II - AI Financial Planner</h3>
+                    <p class="project-description">AI-powered personal finance planner that turns natural-language chat
+                        into structured financial plans, interactive dashboards and downloadable PDFs. Features goal
+                        tracking, data extraction, and comprehensive financial analysis.</p>
+                    <div class="project-tech">
+                        <span class="tech-tag">React 19</span>
+                        <span class="tech-tag">OpenAI API</span>
+                        <span class="tech-tag">Tailwind CSS</span>
+                        <span class="tech-tag">PDF Export</span>
+                        <span class="tech-tag">LocalStorage</span>
+                    </div>
+                </div>
+            </a>
+
+            <!-- FCA Compliance Platform -->
+            <a href="compliance_platform_launcher.php" class="project-card">
+                <div class="project-thumbnail">
+                    <div class="thumbnail-placeholder"
+                        style="background: linear-gradient(135deg, #0EA5E9 0%, #0369A1 100%); color: white;">
+                        <div>
+                            <div class="app-icon">📋</div>
+                            <div>FCA Compliance Platform</div>
+                        </div>
+                    </div>
+                    <div class="launch-overlay">
+                        🚀 Launch App
+                    </div>
+                </div>
+                <div class="project-info">
+                    <h3 class="project-title">FCA Compliance Platform</h3>
+                    <p class="project-description">Comprehensive FCA-compliant platform for UK financial service firms
+                        managing adviser onboarding, compliance checking, CPD tracking, and RegData submissions with
+                        role-based access control.</p>
+                    <div class="project-tech">
+                        <span class="tech-tag">NestJS</span>
+                        <span class="tech-tag">React</span>
+                        <span class="tech-tag">TypeScript</span>
+                        <span class="tech-tag">PostgreSQL</span>
+                        <span class="tech-tag">JWT Auth</span>
+                        <span class="tech-tag">WebSockets</span>
+                    </div>
+                </div>
+            </a>
+        </div>
+    </div>
+
+    <script>
+        // Add some interactive animations
+        document.addEventListener('DOMContentLoaded', function () {
+            const cards = document.querySelectorAll('.project-card');
+
+            cards.forEach((card, index) => {
+                // Staggered animation on load
+                card.style.opacity = '0';
+                card.style.transform = 'translateY(30px)';
+
+                setTimeout(() => {
+                    card.style.transition = 'all 0.6s ease';
+                    card.style.opacity = '1';
+                    card.style.transform = 'translateY(0)';
+                }, index * 150);
+            });
+        });
+    </script>
+</body>
+
+</html>

@@ -1,5 +1,6 @@
 import React from 'react';
 import DataManager from '../components/DataManagement/DataManager';
+import BackupRestore from '../components/Backup/BackupRestore';
 import { useApp } from '../context/AppContext';
 import { Settings as SettingsIcon, User, Database, Info } from 'lucide-react';
 
@@ -53,6 +54,11 @@ const Settings = () => {
                 <div className="lg:col-span-2">
                     <DataManager />
                 </div>
+            </div>
+
+            {/* Backup & Restore */}
+            <div className="mt-6">
+                <BackupRestore />
             </div>
 
             {/* App Information */}

@@ -1,7 +1,6 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
-import DataSummary from '../components/DataSummary/DataSummary';
 import GoalsTracker from '../components/Dashboard/GoalsTracker';
 import SimpleChart from '../components/Dashboard/SimpleChart';
 import {
@@ -148,9 +147,6 @@ const Dashboard = () => {
             </div>
 
             <div className="space-y-8">
-                {/* Data Summary - Full Width */}
-                <DataSummary />
-
                 {/* Financial Overview Cards */}
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                     <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
@@ -164,6 +160,18 @@ const Dashboard = () => {
                             </div>
                             <div className="w-12 h-12 bg-green-50 rounded-xl flex items-center justify-center">
                                 <TrendingUp className="w-6 h-6 text-green-600" />
+                            </div>
+                        </div>
+                        <div className="flex items-center justify-between">
+                            <div className="flex-1">
+                                <p className="text-sm font-medium text-gray-600 mb-2">Total Expenses</p>
+                                <p className="text-2xl font-bold text-gray-900">
+                                    £{totalExpenses.toLocaleString()}
+                                </p>
+                                <p className="text-xs text-gray-500 mt-1">Monthly</p>
+                            </div>
+                            <div className="w-12 h-12 bg-red-50 rounded-xl flex items-center justify-center">
+                                <TrendingDown className="w-6 h-6 text-red-600" />
                             </div>
                         </div>
                     </div>
@@ -354,4 +362,3 @@ const Dashboard = () => {
 };
 
 export default Dashboard;
-

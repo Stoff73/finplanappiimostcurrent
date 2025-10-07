@@ -1,400 +1,1185 @@
-import jsPDF from 'jspdf';
+// src/services/pdfGenerator.js
+import { jsPDF } from 'jspdf';
+import html2canvas from 'html2canvas';
 
 class PDFGeneratorService {
-    constructor() {
-        this.doc = null;
-        this.currentY = 20;
-        this.pageHeight = 280; // A4 height minus margins
-        this.margins = { left: 20, right: 20, top: 20, bottom: 20 };
+  constructor() {
+    this.defaultOptions = {
+      filename: 'Financial_Plan.pdf',
+      format: 'a4',
+      orientation: 'portrait',
+      margin: {
+        top: 20,
+        right: 20,
+        bottom: 20,
+        left: 20
+      },
+      fontSizes: {
+        title: 20,
+        subtitle: 16,
+        heading: 14,
+        subheading: 12,
+        body: 10
+      }
+    };
+  }
+
+  /**
+   * Safely get the first amount from an amounts array
+   * @param {Array} amounts - Array of amounts
+   * @returns {number} First amount or 0 if not available
+   */
+  getAmount(amounts) {
+    if (Array.isArray(amounts) && amounts.length > 0 && typeof amounts[0] === 'number') {
+      return amounts[0];
+    }
+    return 0;
+  }
+
+  /**
+   * Safely format currency
+   * @param {number} amount - Amount to format
+   * @returns {string} Formatted currency string
+   */
+  formatCurrency(amount) {
+    if (typeof amount !== 'number' || isNaN(amount)) {
+      return '£0';
+    }
+    return `£${amount.toLocaleString()}`;
+  }
+
+  /**
+   * Generate a PDF from financial data
+   * @param {Object} financialData - User's financial data
+   * @param {Object} userData - Basic user information
+   * @param {Object} options - PDF generation options
+   * @returns {Promise<Blob>} PDF document as a Blob
+   */
+  async generatePDF(financialData, userData = {}, options = {}) {
+    try {
+      console.log('Generating PDF with financial data:', financialData);
+
+      // Merge default options with provided options
+      const mergedOptions = {
+        ...this.defaultOptions,
+        ...options
+      };
+
+      // Create a new PDF document
+      const doc = new jsPDF({
+        orientation: mergedOptions.orientation,
+        unit: 'mm',
+        format: mergedOptions.format
+      });
+
+      // Set initial position
+      let yPos = mergedOptions.margin.top;
+
+      // Add title and date
+      this.addTitle(doc, 'Financial Plan', yPos, mergedOptions);
+      yPos += 15;
+
+      // Add generation date and user info
+      this.addText(doc, `Generated on: ${new Date().toLocaleDateString('en-GB')}`, yPos, mergedOptions);
+      yPos += 10;
+
+      if (userData.name) {
+        this.addText(doc, `Prepared for: ${userData.name}`, yPos, mergedOptions);
+        yPos += 10;
+      }
+
+      // Add completion score if available
+      if (financialData.completionScore !== undefined) {
+        this.addText(doc, `Profile Completion: ${financialData.completionScore}%`, yPos, mergedOptions);
+        yPos += 15;
+      } else {
+        yPos += 5;
+      }
+
+      // Add divider
+      this.addDivider(doc, yPos, mergedOptions);
+      yPos += 10;
+
+      // Add summary section
+      this.addSubtitle(doc, 'Financial Summary', yPos, mergedOptions);
+      yPos += 10;
+
+      // Add summary content
+      const summaryText = this.generateSummaryText(financialData);
+      yPos = this.addParagraph(doc, summaryText, yPos, mergedOptions);
+      yPos += 15;
+
+      // Add income section if data exists
+      if (financialData.income && financialData.income.length > 0) {
+        yPos = this.addSection(doc, 'Income', financialData.income, yPos, mergedOptions);
+      }
+
+      // Add expenses section if data exists
+      if (financialData.expenses && financialData.expenses.length > 0) {
+        yPos = this.addSection(doc, 'Expenses', financialData.expenses, yPos, mergedOptions);
+      }
+
+      // Add goals section if data exists
+      if (financialData.goals && financialData.goals.length > 0) {
+        yPos = this.addSection(doc, 'Financial Goals', financialData.goals, yPos, mergedOptions);
+      }
+
+      // Add assets section if data exists
+      if (financialData.assets && financialData.assets.length > 0) {
+        yPos = this.addSection(doc, 'Assets', financialData.assets, yPos, mergedOptions);
+      }
+
+      // Add debts section if data exists
+      if (financialData.debts && financialData.debts.length > 0) {
+        yPos = this.addSection(doc, 'Debts', financialData.debts, yPos, mergedOptions);
+      }
+
+      // Add risk tolerance section if data exists
+      if (financialData.riskTolerance) {
+        yPos = this.addRiskToleranceSection(doc, financialData.riskTolerance, yPos, mergedOptions);
+      }
+
+      // Add insights section if data exists
+      if (financialData.insights && financialData.insights.length > 0) {
+        yPos = this.addInsightsSection(doc, financialData.insights, yPos, mergedOptions);
+      }
+
+      // Add next steps section
+      yPos = this.addNextStepsSection(doc, financialData, yPos, mergedOptions);
+
+      // Add footer
+      this.addFooter(doc, mergedOptions);
+
+      // Save and return the PDF
+      return doc.output('blob');
+    } catch (error) {
+      console.error('Error generating PDF:', error);
+      throw new Error(`Failed to generate PDF: ${error.message}`);
+    }
+  }
+
+  /**
+   * Generate and download a PDF
+   * @param {Object} financialData - User's financial data
+   * @param {Object} userData - Basic user information
+   * @param {Object} options - PDF generation options
+   */
+  async generateAndDownloadPDF(financialData, userData = {}, options = {}) {
+    try {
+      const pdfBlob = await this.generatePDF(financialData, userData, options);
+      const filename = options.filename || this.defaultOptions.filename;
+
+      // Create a download link
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(pdfBlob);
+      link.download = filename;
+
+      // Trigger download
+      document.body.appendChild(link);
+      link.click();
+
+      // Clean up
+      document.body.removeChild(link);
+      setTimeout(() => URL.revokeObjectURL(link.href), 100);
+
+      return true;
+    } catch (error) {
+      console.error('Error downloading PDF:', error);
+      throw new Error(`Failed to download PDF: ${error.message}`);
+    }
+  }
+
+  /**
+   * Generate PDF from HTML element
+   * @param {HTMLElement} element - HTML element to convert to PDF
+   * @param {Object} options - PDF generation options
+   * @returns {Promise<Blob>} PDF document as a Blob
+   */
+  async generatePDFFromHTML(element, options = {}) {
+    try {
+      // Merge default options with provided options
+      const mergedOptions = {
+        ...this.defaultOptions,
+        ...options
+      };
+
+      // Capture the HTML element as a canvas
+      const canvas = await html2canvas(element, {
+        scale: 2, // Higher scale for better quality
+        useCORS: true,
+        logging: false
+      });
+
+      // Calculate dimensions
+      const imgData = canvas.toDataURL('image/png');
+      const imgWidth = 210 - (mergedOptions.margin.left + mergedOptions.margin.right); // A4 width in mm minus margins
+      const pageHeight = 297; // A4 height in mm
+      const imgHeight = (canvas.height * imgWidth) / canvas.width;
+      let heightLeft = imgHeight;
+
+      // Create PDF
+      const doc = new jsPDF({
+        orientation: 'portrait',
+        unit: 'mm',
+        format: 'a4'
+      });
+
+      let position = mergedOptions.margin.top;
+
+      // Add title
+      doc.setFontSize(mergedOptions.fontSizes.title);
+      doc.setFont('helvetica', 'bold');
+      doc.text('Financial Plan', mergedOptions.margin.left, position);
+      position += 15;
+
+      // Add date
+      doc.setFontSize(mergedOptions.fontSizes.body);
+      doc.setFont('helvetica', 'normal');
+      doc.text(`Generated on: ${new Date().toLocaleDateString('en-GB')}`, mergedOptions.margin.left, position);
+      position += 10;
+
+      // Add first page of content
+      doc.addImage(
+        imgData,
+        'PNG',
+        mergedOptions.margin.left,
+        position,
+        imgWidth,
+        imgHeight
+      );
+      heightLeft -= (pageHeight - position);
+
+      // Add additional pages if needed
+      let pageCount = 1;
+      while (heightLeft > 0) {
+        position = mergedOptions.margin.top; // Reset position for new page
+        doc.addPage();
+        pageCount++;
+
+        doc.addImage(
+          imgData,
+          'PNG',
+          mergedOptions.margin.left,
+          position - (pageHeight * (pageCount - 1)),
+          imgWidth,
+          imgHeight
+        );
+
+        heightLeft -= (pageHeight - mergedOptions.margin.top - mergedOptions.margin.bottom);
+      }
+
+      // Add footer to each page
+      for (let i = 1; i <= pageCount; i++) {
+        doc.setPage(i);
+        this.addFooter(doc, mergedOptions);
+      }
+
+      return doc.output('blob');
+    } catch (error) {
+      console.error('Error generating PDF from HTML:', error);
+      throw new Error(`Failed to generate PDF from HTML: ${error.message}`);
+    }
+  }
+
+  /**
+   * Add a title to the PDF
+   * @param {jsPDF} doc - PDF document
+   * @param {string} text - Title text
+   * @param {number} y - Y position
+   * @param {Object} options - Options
+   */
+  addTitle(doc, text, y, options) {
+    doc.setFontSize(options.fontSizes.title);
+    doc.setFont('helvetica', 'bold');
+    doc.setTextColor(0, 0, 100); // Dark blue
+    doc.text(text, options.margin.left, y);
+    doc.setTextColor(0); // Reset to black
+  }
+
+  /**
+   * Add a subtitle to the PDF
+   * @param {jsPDF} doc - PDF document
+   * @param {string} text - Subtitle text
+   * @param {number} y - Y position
+   * @param {Object} options - Options
+   */
+  addSubtitle(doc, text, y, options) {
+    doc.setFontSize(options.fontSizes.subtitle);
+    doc.setFont('helvetica', 'bold');
+    doc.setTextColor(0, 0, 100); // Dark blue
+    doc.text(text, options.margin.left, y);
+    doc.setTextColor(0); // Reset to black
+  }
+
+  /**
+   * Add a heading to the PDF
+   * @param {jsPDF} doc - PDF document
+   * @param {string} text - Heading text
+   * @param {number} y - Y position
+   * @param {Object} options - Options
+   */
+  addHeading(doc, text, y, options) {
+    doc.setFontSize(options.fontSizes.heading);
+    doc.setFont('helvetica', 'bold');
+    doc.text(text, options.margin.left, y);
+  }
+
+  /**
+   * Add a subheading to the PDF
+   * @param {jsPDF} doc - PDF document
+   * @param {string} text - Subheading text
+   * @param {number} y - Y position
+   * @param {Object} options - Options
+   */
+  addSubheading(doc, text, y, options) {
+    doc.setFontSize(options.fontSizes.subheading);
+    doc.setFont('helvetica', 'bold');
+    doc.text(text, options.margin.left, y);
+  }
+
+  /**
+   * Add text to the PDF
+   * @param {jsPDF} doc - PDF document
+   * @param {string} text - Text content
+   * @param {number} y - Y position
+   * @param {Object} options - Options
+   */
+  addText(doc, text, y, options) {
+    doc.setFontSize(options.fontSizes.body);
+    doc.setFont('helvetica', 'normal');
+    doc.text(text, options.margin.left, y);
+  }
+
+  /**
+   * Add a paragraph to the PDF with word wrapping
+   * @param {jsPDF} doc - PDF document
+   * @param {string} text - Paragraph text
+   * @param {number} y - Y position
+   * @param {Object} options - Options
+   * @returns {number} New Y position after adding paragraph
+   */
+  addParagraph(doc, text, y, options) {
+    doc.setFontSize(options.fontSizes.body);
+    doc.setFont('helvetica', 'normal');
+
+    const pageWidth = doc.internal.pageSize.getWidth();
+    const maxWidth = pageWidth - options.margin.left - options.margin.right;
+
+    const splitText = doc.splitTextToSize(text, maxWidth);
+    doc.text(splitText, options.margin.left, y);
+
+    return y + (splitText.length * 5); // Approximate line height
+  }
+
+  /**
+   * Add a divider line to the PDF
+   * @param {jsPDF} doc - PDF document
+   * @param {number} y - Y position
+   * @param {Object} options - Options
+   */
+  addDivider(doc, y, options) {
+    const pageWidth = doc.internal.pageSize.getWidth();
+    doc.setDrawColor(200, 200, 200); // Light gray
+    doc.setLineWidth(0.5);
+    doc.line(
+      options.margin.left,
+      y,
+      pageWidth - options.margin.right,
+      y
+    );
+    doc.setDrawColor(0); // Reset to black
+  }
+
+  /**
+   * Add a data section to the PDF
+   * @param {jsPDF} doc - PDF document
+   * @param {string} title - Section title
+   * @param {Array} data - Section data
+   * @param {number} y - Y position
+   * @param {Object} options - Options
+   * @returns {number} New Y position after adding section
+   */
+  addSection(doc, title, data, y, options) {
+    // Check if we need a new page
+    if (y > 250) {
+      doc.addPage();
+      y = options.margin.top;
     }
 
-    generateFinancialPlan(userData, extractedData, insights) {
-        this.doc = new jsPDF();
-        this.currentY = 20;
+    // Add section title
+    this.addSubtitle(doc, title, y, options);
+    y += 10;
 
-        try {
-            // Title Page
-            this.addTitle();
-            this.addGenerationDate();
-            this.checkPageBreak(40);
+    // Add divider
+    this.addDivider(doc, y, options);
+    y += 10;
 
-            // Executive Summary
-            this.addSection('Executive Summary');
-            this.addExecutiveSummary(extractedData, insights);
+    // Process data based on section type
+    if (title === 'Income') {
+      return this.addIncomeSection(doc, data, y, options);
+    } else if (title === 'Expenses') {
+      return this.addExpensesSection(doc, data, y, options);
+    } else if (title === 'Financial Goals') {
+      return this.addGoalsSection(doc, data, y, options);
+    } else if (title === 'Assets') {
+      return this.addAssetsSection(doc, data, y, options);
+    } else if (title === 'Debts') {
+      return this.addDebtsSection(doc, data, y, options);
+    }
 
-            // Financial Situation
-            this.addSection('Current Financial Situation');
-            this.addFinancialSituation(extractedData);
+    return y;
+  }
 
-            // Goals
-            this.addSection('Financial Goals');
-            this.addGoals(extractedData);
+  /**
+   * Add income section to the PDF
+   * @param {jsPDF} doc - PDF document
+   * @param {Array} incomeData - Income data
+   * @param {number} y - Y position
+   * @param {Object} options - Options
+   * @returns {number} New Y position after adding section
+   */
+  addIncomeSection(doc, incomeData, y, options) {
+    const pageWidth = doc.internal.pageSize.getWidth();
+    const colWidth = (pageWidth - options.margin.left - options.margin.right) / 2;
 
-            // Recommendations
-            this.addSection('Key Recommendations');
-            this.addRecommendations(extractedData);
+    // Add headers
+    doc.setFontSize(options.fontSizes.subheading);
+    doc.setFont('helvetica', 'bold');
+    doc.text('Description', options.margin.left, y);
+    doc.text('Amount', options.margin.left + colWidth, y);
+    y += 8;
 
-            // Next Steps
-            this.addSection('Next Steps');
-            this.addNextSteps();
+    // Add income items
+    doc.setFontSize(options.fontSizes.body);
+    doc.setFont('helvetica', 'normal');
 
-            return this.doc;
-        } catch (error) {
-            console.error('PDF generation error:', error);
-            throw new Error('Failed to generate PDF');
+    let totalAnnualIncome = 0;
+
+    incomeData.forEach(income => {
+      // Check if we need a new page
+      if (y > 270) {
+        doc.addPage();
+        y = options.margin.top;
+
+        // Re-add headers on new page
+        doc.setFontSize(options.fontSizes.subheading);
+        doc.setFont('helvetica', 'bold');
+        doc.text('Description', options.margin.left, y);
+        doc.text('Amount', options.margin.left + colWidth, y);
+        y += 8;
+
+        doc.setFontSize(options.fontSizes.body);
+        doc.setFont('helvetica', 'normal');
+      }
+
+      // Get amount safely
+      const amount = this.getAmount(income.amounts);
+      const formattedAmount = this.formatCurrency(amount);
+
+      // For now, assume monthly income (since we don't have frequency data in the structure)
+      const annualAmount = amount * 12;
+      totalAnnualIncome += annualAmount;
+
+      // Add income item
+      const description = income.text || 'Income source';
+      doc.text(description, options.margin.left, y);
+      doc.text(formattedAmount, options.margin.left + colWidth, y);
+      y += 6;
+    });
+
+    // Add divider
+    y += 2;
+    this.addDivider(doc, y, options);
+    y += 8;
+
+    // Add total
+    doc.setFont('helvetica', 'bold');
+    doc.text('Total Annual Income (estimated):', options.margin.left, y);
+    doc.text(this.formatCurrency(totalAnnualIncome), options.margin.left + colWidth, y);
+    y += 15;
+
+    return y;
+  }
+
+  /**
+   * Add expenses section to the PDF
+   * @param {jsPDF} doc - PDF document
+   * @param {Array} expensesData - Expenses data
+   * @param {number} y - Y position
+   * @param {Object} options - Options
+   * @returns {number} New Y position after adding section
+   */
+  addExpensesSection(doc, expensesData, y, options) {
+    const pageWidth = doc.internal.pageSize.getWidth();
+    const colWidth = (pageWidth - options.margin.left - options.margin.right) / 2;
+
+    // Add headers
+    doc.setFontSize(options.fontSizes.subheading);
+    doc.setFont('helvetica', 'bold');
+    doc.text('Description', options.margin.left, y);
+    doc.text('Amount', options.margin.left + colWidth, y);
+    y += 8;
+
+    // Add expense items
+    doc.setFontSize(options.fontSizes.body);
+    doc.setFont('helvetica', 'normal');
+
+    let totalMonthlyExpenses = 0;
+
+    expensesData.forEach(expense => {
+      // Check if we need a new page
+      if (y > 270) {
+        doc.addPage();
+        y = options.margin.top;
+
+        // Re-add headers on new page
+        doc.setFontSize(options.fontSizes.subheading);
+        doc.setFont('helvetica', 'bold');
+        doc.text('Description', options.margin.left, y);
+        doc.text('Amount', options.margin.left + colWidth, y);
+        y += 8;
+
+        doc.setFontSize(options.fontSizes.body);
+        doc.setFont('helvetica', 'normal');
+      }
+
+      // Get amount safely
+      const amount = this.getAmount(expense.amounts);
+      const formattedAmount = this.formatCurrency(amount);
+
+      // For now, assume monthly expenses (since we don't have frequency data in the structure)
+      totalMonthlyExpenses += amount;
+
+      // Add expense item
+      const description = expense.text || 'Expense';
+      doc.text(description, options.margin.left, y);
+      doc.text(formattedAmount, options.margin.left + colWidth, y);
+      y += 6;
+    });
+
+    // Add divider
+    y += 2;
+    this.addDivider(doc, y, options);
+    y += 8;
+
+    // Add total
+    doc.setFont('helvetica', 'bold');
+    doc.text('Total Monthly Expenses:', options.margin.left, y);
+    doc.text(this.formatCurrency(totalMonthlyExpenses), options.margin.left + colWidth, y);
+    y += 15;
+
+    return y;
+  }
+
+  /**
+   * Add goals section to the PDF
+   * @param {jsPDF} doc - PDF document
+   * @param {Array} goalsData - Goals data
+   * @param {number} y - Y position
+   * @param {Object} options - Options
+   * @returns {number} New Y position after adding section
+   */
+  addGoalsSection(doc, goalsData, y, options) {
+    // Add goals
+    doc.setFontSize(options.fontSizes.body);
+    doc.setFont('helvetica', 'normal');
+
+    goalsData.forEach((goal, index) => {
+      // Check if we need a new page
+      if (y > 270) {
+        doc.addPage();
+        y = options.margin.top;
+      }
+
+      // Add goal number and text
+      doc.setFont('helvetica', 'bold');
+      doc.text(`Goal ${index + 1}:`, options.margin.left, y);
+      doc.setFont('helvetica', 'normal');
+
+      // Handle goal text (might be long)
+      const pageWidth = doc.internal.pageSize.getWidth();
+      const maxWidth = pageWidth - options.margin.left - options.margin.right - 20; // Subtract some space for the "Goal X:" prefix
+      const goalText = doc.splitTextToSize(goal.text || 'Financial goal', maxWidth);
+
+      doc.text(goalText, options.margin.left + 20, y);
+      y += (goalText.length * 6);
+
+      // Add goal details if available
+      if (goal.amounts && goal.amounts.length > 0) {
+        const amount = this.getAmount(goal.amounts);
+        if (amount > 0) {
+          doc.text(`Target Amount: ${this.formatCurrency(amount)}`, options.margin.left + 20, y);
+          y += 6;
         }
-    }
+      }
 
-    addTitle() {
-        this.doc.setFontSize(24);
-        this.doc.setFont(undefined, 'bold');
-        this.doc.text('Personal Financial Plan', this.margins.left, this.currentY);
-        this.currentY += 15;
-
-        this.doc.setFontSize(12);
-        this.doc.setFont(undefined, 'normal');
-        this.doc.text('Generated by Financial Planning Assistant', this.margins.left, this.currentY);
-        this.currentY += 20;
-    }
-
-    addGenerationDate() {
-        const date = new Date().toLocaleDateString('en-GB', {
-            year: 'numeric',
-            month: 'long',
-            day: 'numeric'
-        });
-
-        this.doc.setFontSize(10);
-        this.doc.text(`Generated on: ${date}`, this.margins.left, this.currentY);
-        this.currentY += 15;
-    }
-
-    addSection(title) {
-        this.checkPageBreak(30);
-        this.doc.setFontSize(16);
-        this.doc.setFont(undefined, 'bold');
-        this.doc.text(title, this.margins.left, this.currentY);
-        this.currentY += 10;
-
-        // Add underline
-        this.doc.setLineWidth(0.5);
-        this.doc.line(this.margins.left, this.currentY, 180, this.currentY);
-        this.currentY += 10;
-    }
-
-    addExecutiveSummary(extractedData, insights) {
-        this.doc.setFontSize(12);
-        this.doc.setFont(undefined, 'normal');
-
-        const completionScore = this.calculateCompletionScore(extractedData);
-
-        const summaryText = [
-            `Financial Profile Completion: ${completionScore}%`,
-            '',
-            'Key Highlights:',
-            `• Income sources identified: ${extractedData.income?.length || 0}`,
-            `• Financial goals mentioned: ${extractedData.goals?.length || 0}`,
-            `• Risk tolerance: ${extractedData.riskTolerance?.level || 'Not assessed'}`,
-            '',
-            'This plan provides a comprehensive overview of your financial situation',
-            'based on the information you have shared. It includes personalized',
-            'recommendations to help you achieve your financial goals.'
-        ];
-
-        summaryText.forEach(line => {
-            this.checkPageBreak(8);
-            this.doc.text(line, this.margins.left, this.currentY);
-            this.currentY += 8;
-        });
-
-        this.currentY += 10;
-    }
-
-    addFinancialSituation(extractedData) {
-        this.doc.setFontSize(14);
-        this.doc.setFont(undefined, 'bold');
-        this.doc.text('Income', this.margins.left, this.currentY);
-        this.currentY += 8;
-
-        this.doc.setFontSize(12);
-        this.doc.setFont(undefined, 'normal');
-
-        if (extractedData.income && extractedData.income.length > 0) {
-            extractedData.income.forEach(income => {
-                this.checkPageBreak(15);
-                const amount = income.amounts?.[0] || 0;
-                this.doc.text(`• Monthly income: £${amount.toLocaleString()}`, this.margins.left + 5, this.currentY);
-                this.currentY += 6;
-
-                // Add wrapped text for income description
-                const lines = this.wrapText(income.text, 150);
-                lines.forEach(line => {
-                    this.checkPageBreak(6);
-                    this.doc.text(`  "${line}"`, this.margins.left + 10, this.currentY);
-                    this.currentY += 6;
-                });
-                this.currentY += 4;
-            });
-        } else {
-            this.doc.text('• No income information provided yet', this.margins.left + 5, this.currentY);
-            this.currentY += 8;
+      if (goal.timeframes && goal.timeframes.length > 0) {
+        const timeframe = goal.timeframes[0];
+        if (timeframe && timeframe.value && timeframe.unit) {
+          doc.text(`Timeframe: ${timeframe.value} ${timeframe.unit}${timeframe.value !== 1 ? 's' : ''}`, options.margin.left + 20, y);
+          y += 6;
         }
+      }
 
-        this.currentY += 5;
+      if (goal.type && goal.type.length > 0) {
+        doc.text(`Type: ${goal.type.join(', ')}`, options.margin.left + 20, y);
+        y += 6;
+      }
 
-        // Expenses
-        this.doc.setFontSize(14);
-        this.doc.setFont(undefined, 'bold');
-        this.doc.text('Expenses', this.margins.left, this.currentY);
-        this.currentY += 8;
+      y += 6; // Add some space between goals
+    });
 
-        this.doc.setFontSize(12);
-        this.doc.setFont(undefined, 'normal');
+    y += 5; // Add some extra space after the goals section
 
-        if (extractedData.expenses && extractedData.expenses.length > 0) {
-            extractedData.expenses.forEach(expense => {
-                this.checkPageBreak(15);
-                const amount = expense.amounts?.[0] || 0;
-                this.doc.text(`• Monthly expenses: £${amount.toLocaleString()}`, this.margins.left + 5, this.currentY);
-                this.currentY += 6;
+    return y;
+  }
 
-                const lines = this.wrapText(expense.text, 150);
-                lines.forEach(line => {
-                    this.checkPageBreak(6);
-                    this.doc.text(`  "${line}"`, this.margins.left + 10, this.currentY);
-                    this.currentY += 6;
-                });
-                this.currentY += 4;
-            });
-        } else {
-            this.doc.text('• No expense information provided yet', this.margins.left + 5, this.currentY);
-            this.currentY += 8;
-        }
+  /**
+   * Add assets section to the PDF
+   * @param {jsPDF} doc - PDF document
+   * @param {Array} assetsData - Assets data
+   * @param {number} y - Y position
+   * @param {Object} options - Options
+   * @returns {number} New Y position after adding section
+   */
+  addAssetsSection(doc, assetsData, y, options) {
+    const pageWidth = doc.internal.pageSize.getWidth();
+    const colWidth = (pageWidth - options.margin.left - options.margin.right) / 2;
 
-        this.currentY += 10;
+    // Add headers
+    doc.setFontSize(options.fontSizes.subheading);
+    doc.setFont('helvetica', 'bold');
+    doc.text('Description', options.margin.left, y);
+    doc.text('Amount', options.margin.left + colWidth, y);
+    y += 8;
+
+    // Add asset items
+    doc.setFontSize(options.fontSizes.body);
+    doc.setFont('helvetica', 'normal');
+
+    let totalAssets = 0;
+
+    assetsData.forEach(asset => {
+      // Check if we need a new page
+      if (y > 270) {
+        doc.addPage();
+        y = options.margin.top;
+
+        // Re-add headers on new page
+        doc.setFontSize(options.fontSizes.subheading);
+        doc.setFont('helvetica', 'bold');
+        doc.text('Description', options.margin.left, y);
+        doc.text('Amount', options.margin.left + colWidth, y);
+        y += 8;
+
+        doc.setFontSize(options.fontSizes.body);
+        doc.setFont('helvetica', 'normal');
+      }
+
+      // Get amount safely
+      const amount = this.getAmount(asset.amounts);
+      const formattedAmount = this.formatCurrency(amount);
+      totalAssets += amount;
+
+      // Add asset item
+      const description = asset.text || 'Asset';
+      doc.text(description, options.margin.left, y);
+      doc.text(formattedAmount, options.margin.left + colWidth, y);
+      y += 6;
+    });
+
+    // Add divider
+    y += 2;
+    this.addDivider(doc, y, options);
+    y += 8;
+
+    // Add total
+    doc.setFont('helvetica', 'bold');
+    doc.text('Total Assets:', options.margin.left, y);
+    doc.text(this.formatCurrency(totalAssets), options.margin.left + colWidth, y);
+    y += 15;
+
+    return y;
+  }
+
+  /**
+   * Add debts section to the PDF
+   * @param {jsPDF} doc - PDF document
+   * @param {Array} debtsData - Debts data
+   * @param {number} y - Y position
+   * @param {Object} options - Options
+   * @returns {number} New Y position after adding section
+   */
+  addDebtsSection(doc, debtsData, y, options) {
+    const pageWidth = doc.internal.pageSize.getWidth();
+    const colWidth = (pageWidth - options.margin.left - options.margin.right) / 2;
+
+    // Add headers
+    doc.setFontSize(options.fontSizes.subheading);
+    doc.setFont('helvetica', 'bold');
+    doc.text('Description', options.margin.left, y);
+    doc.text('Amount', options.margin.left + colWidth, y);
+    y += 8;
+
+    // Add debt items
+    doc.setFontSize(options.fontSizes.body);
+    doc.setFont('helvetica', 'normal');
+
+    let totalDebts = 0;
+
+    debtsData.forEach(debt => {
+      // Check if we need a new page
+      if (y > 270) {
+        doc.addPage();
+        y = options.margin.top;
+
+        // Re-add headers on new page
+        doc.setFontSize(options.fontSizes.subheading);
+        doc.setFont('helvetica', 'bold');
+        doc.text('Description', options.margin.left, y);
+        doc.text('Amount', options.margin.left + colWidth, y);
+        y += 8;
+
+        doc.setFontSize(options.fontSizes.body);
+        doc.setFont('helvetica', 'normal');
+      }
+
+      // Get amount safely
+      const amount = this.getAmount(debt.amounts);
+      const formattedAmount = this.formatCurrency(amount);
+      totalDebts += amount;
+
+      // Add debt item
+      const description = debt.text || 'Debt';
+      doc.text(description, options.margin.left, y);
+      doc.text(formattedAmount, options.margin.left + colWidth, y);
+      y += 6;
+    });
+
+    // Add divider
+    y += 2;
+    this.addDivider(doc, y, options);
+    y += 8;
+
+    // Add total
+    doc.setFont('helvetica', 'bold');
+    doc.text('Total Debts:', options.margin.left, y);
+    doc.text(this.formatCurrency(totalDebts), options.margin.left + colWidth, y);
+    y += 15;
+
+    return y;
+  }
+
+  /**
+   * Add risk tolerance section to the PDF
+   * @param {jsPDF} doc - PDF document
+   * @param {Object} riskData - Risk tolerance data
+   * @param {number} y - Y position
+   * @param {Object} options - Options
+   * @returns {number} New Y position after adding section
+   */
+  addRiskToleranceSection(doc, riskData, y, options) {
+    // Check if we need a new page
+    if (y > 250) {
+      doc.addPage();
+      y = options.margin.top;
     }
 
-    addGoals(extractedData) {
-        this.doc.setFontSize(12);
-        this.doc.setFont(undefined, 'normal');
+    // Add section title
+    this.addSubtitle(doc, 'Risk Profile', y, options);
+    y += 10;
 
-        if (extractedData.goals && extractedData.goals.length > 0) {
-            extractedData.goals.forEach((goal, index) => {
-                this.checkPageBreak(20);
+    // Add divider
+    this.addDivider(doc, y, options);
+    y += 10;
 
-                const goalTypes = goal.type?.join(', ') || 'Financial Goal';
-                this.doc.setFont(undefined, 'bold');
-                this.doc.text(`${index + 1}. ${goalTypes}`, this.margins.left, this.currentY);
-                this.currentY += 8;
+    // Add risk profile description
+    doc.setFontSize(options.fontSizes.body);
+    doc.setFont('helvetica', 'normal');
 
-                this.doc.setFont(undefined, 'normal');
+    const riskText = riskData.text || 'Risk tolerance information provided';
+    const riskLevel = riskData.level || 'medium';
 
-                // Goal description
-                const lines = this.wrapText(goal.text, 150);
-                lines.forEach(line => {
-                    this.checkPageBreak(6);
-                    this.doc.text(line, this.margins.left + 5, this.currentY);
-                    this.currentY += 6;
-                });
+    doc.text(`Risk Tolerance: ${riskText}`, options.margin.left, y);
+    y += 8;
 
-                // Goal details
-                if (goal.amounts && goal.amounts.length > 0) {
-                    this.doc.text(`Target Amount: £${goal.amounts[0].toLocaleString()}`, this.margins.left + 5, this.currentY);
-                    this.currentY += 6;
-                }
+    // Add risk level visualization
+    const pageWidth = doc.internal.pageSize.getWidth();
+    const barWidth = pageWidth - options.margin.left - options.margin.right;
+    const barHeight = 10;
 
-                if (goal.timeframes && goal.timeframes.length > 0) {
-                    const timeframe = goal.timeframes[0];
-                    this.doc.text(`Timeline: ${timeframe.value} ${timeframe.unit}`, this.margins.left + 5, this.currentY);
-                    this.currentY += 6;
-                }
+    // Draw risk level bar background
+    doc.setFillColor(240, 240, 240); // Light gray
+    doc.rect(
+      options.margin.left,
+      y,
+      barWidth,
+      barHeight,
+      'F'
+    );
 
-                this.currentY += 8;
-            });
-        } else {
-            this.doc.text('No specific goals have been identified yet. Consider discussing your', this.margins.left, this.currentY);
-            this.currentY += 6;
-            this.doc.text('financial objectives in future conversations.', this.margins.left, this.currentY);
-            this.currentY += 10;
-        }
+    // Determine fill width based on risk level
+    let fillWidth = 0;
+    let fillColor = [0, 0, 0]; // RGB
+
+    switch (riskLevel) {
+      case 'low':
+        fillWidth = barWidth * 0.25;
+        fillColor = [0, 150, 0]; // Green
+        break;
+      case 'medium':
+        fillWidth = barWidth * 0.5;
+        fillColor = [255, 165, 0]; // Orange
+        break;
+      case 'high':
+        fillWidth = barWidth * 0.75;
+        fillColor = [255, 0, 0]; // Red
+        break;
+      default:
+        fillWidth = barWidth * 0.5;
+        fillColor = [100, 100, 100]; // Gray
     }
 
-    addRecommendations(extractedData) {
-        const recommendations = this.generateRecommendations(extractedData);
+    // Draw risk level indicator
+    doc.setFillColor(fillColor[0], fillColor[1], fillColor[2]);
+    doc.rect(
+      options.margin.left,
+      y,
+      fillWidth,
+      barHeight,
+      'F'
+    );
 
-        this.doc.setFontSize(12);
-        this.doc.setFont(undefined, 'normal');
+    y += barHeight + 8;
 
-        recommendations.forEach((rec, index) => {
-            this.checkPageBreak(15);
-            this.doc.setFont(undefined, 'bold');
-            this.doc.text(`${index + 1}. ${rec.title}`, this.margins.left, this.currentY);
-            this.currentY += 8;
+    // Add risk level labels
+    doc.setFontSize(options.fontSizes.body - 2);
+    doc.text('Low Risk', options.margin.left, y);
+    doc.text('Medium Risk', options.margin.left + (barWidth / 2) - 15, y);
+    doc.text('High Risk', options.margin.left + barWidth - 20, y);
 
-            this.doc.setFont(undefined, 'normal');
-            const lines = this.wrapText(rec.description, 150);
-            lines.forEach(line => {
-                this.checkPageBreak(6);
-                this.doc.text(line, this.margins.left + 5, this.currentY);
-                this.currentY += 6;
-            });
+    y += 15;
 
-            this.currentY += 8;
-        });
+    // Add risk profile explanation
+    let riskExplanation = '';
+
+    switch (riskLevel) {
+      case 'low':
+        riskExplanation = 'A low risk tolerance suggests a preference for stable, secure investments with lower potential returns. This approach prioritizes capital preservation over growth.';
+        break;
+      case 'medium':
+        riskExplanation = 'A medium risk tolerance indicates a balanced approach, accepting moderate market fluctuations for the potential of higher returns over time.';
+        break;
+      case 'high':
+        riskExplanation = 'A high risk tolerance suggests comfort with significant market volatility in pursuit of higher potential returns. This approach prioritizes growth over capital preservation.';
+        break;
+      default:
+        riskExplanation = 'Your risk profile helps determine appropriate investment strategies aligned with your comfort level for market fluctuations and potential losses.';
     }
 
-    addNextSteps() {
-        const nextSteps = [
-            'Continue regular financial conversations to refine your plan',
-            'Review and update your goals as circumstances change',
-            'Consider professional financial advice for complex situations',
-            'Monitor your progress regularly using the dashboard',
-            'Update your risk tolerance assessment as needed'
-        ];
+    y = this.addParagraph(doc, riskExplanation, y, options);
+    y += 10;
 
-        this.doc.setFontSize(12);
-        this.doc.setFont(undefined, 'normal');
+    return y;
+  }
 
-        nextSteps.forEach((step, index) => {
-            this.checkPageBreak(8);
-            this.doc.text(`${index + 1}. ${step}`, this.margins.left, this.currentY);
-            this.currentY += 8;
-        });
-
-        this.currentY += 15;
-
-        // Footer
-        this.doc.setFontSize(10);
-        this.doc.setFont(undefined, 'italic');
-        this.doc.text('This plan is for informational purposes only and does not constitute financial advice.', this.margins.left, this.currentY);
-        this.currentY += 6;
-        this.doc.text('Please consult with a qualified financial advisor for personalized recommendations.', this.margins.left, this.currentY);
+  /**
+   * Add insights section to the PDF
+   * @param {jsPDF} doc - PDF document
+   * @param {Array} insights - Financial insights
+   * @param {number} y - Y position
+   * @param {Object} options - Options
+   * @returns {number} New Y position after adding section
+   */
+  addInsightsSection(doc, insights, y, options) {
+    // Check if we need a new page
+    if (y > 250) {
+      doc.addPage();
+      y = options.margin.top;
     }
 
-    generateRecommendations(extractedData) {
-        const recommendations = [];
+    // Add section title
+    this.addSubtitle(doc, 'Financial Insights', y, options);
+    y += 10;
 
-        // Emergency fund recommendation
-        if (!extractedData.goals?.some(goal => goal.type?.includes('emergency'))) {
-            recommendations.push({
-                title: 'Build an Emergency Fund',
-                description: 'Consider building an emergency fund covering 3-6 months of expenses for financial security and peace of mind.'
-            });
-        }
+    // Add divider
+    this.addDivider(doc, y, options);
+    y += 10;
 
-        // Investment recommendation based on risk tolerance
-        if (extractedData.riskTolerance) {
-            const level = extractedData.riskTolerance.level;
-            if (level === 'high') {
-                recommendations.push({
-                    title: 'Consider Growth-Oriented Investments',
-                    description: 'Your high risk tolerance suggests you may benefit from growth-focused investment strategies, such as equity-based portfolios.'
-                });
-            } else if (level === 'low') {
-                recommendations.push({
-                    title: 'Focus on Capital Preservation',
-                    description: 'Your conservative approach suggests prioritizing capital preservation through bonds, savings accounts, and low-risk investments.'
-                });
-            }
-        }
+    // Add insights
+    doc.setFontSize(options.fontSizes.body);
 
-        // Goal-specific recommendations
-        if (extractedData.goals?.some(goal => goal.type?.includes('house'))) {
-            recommendations.push({
-                title: 'House Purchase Planning',
-                description: 'Consider opening a Help to Buy ISA or Lifetime ISA to maximize your house deposit savings with government bonuses.'
-            });
-        }
+    insights.forEach((insight, index) => {
+      // Check if we need a new page
+      if (y > 270) {
+        doc.addPage();
+        y = options.margin.top;
+      }
 
-        if (extractedData.goals?.some(goal => goal.type?.includes('retirement'))) {
-            recommendations.push({
-                title: 'Pension Optimization',
-                description: 'Review your workplace pension contributions and consider additional voluntary contributions to maximize your retirement savings.'
-            });
-        }
+      // Add insight with bullet point
+      doc.setFont('helvetica', 'bold');
+      doc.text(`• Insight ${index + 1}:`, options.margin.left, y);
+      doc.setFont('helvetica', 'normal');
 
-        // Income vs expenses analysis
-        const totalIncome = extractedData.income?.reduce((sum, item) => sum + (item.amounts?.[0] || 0), 0) || 0;
-        const totalExpenses = extractedData.expenses?.reduce((sum, item) => sum + (item.amounts?.[0] || 0), 0) || 0;
+      // Handle insight message (might be long)
+      const pageWidth = doc.internal.pageSize.getWidth();
+      const maxWidth = pageWidth - options.margin.left - options.margin.right - 25; // Subtract some space for the bullet point
+      const insightText = doc.splitTextToSize(insight.message || 'Financial insight provided', maxWidth);
 
-        if (totalIncome > 0 && totalExpenses > 0) {
-            const surplus = totalIncome - totalExpenses;
-            if (surplus > 0) {
-                recommendations.push({
-                    title: 'Optimize Your Surplus',
-                    description: `You have a monthly surplus of £${surplus.toLocaleString()}. Consider allocating this towards your financial goals through systematic savings and investments.`
-                });
-            } else if (surplus < 0) {
-                recommendations.push({
-                    title: 'Budget Review Required',
-                    description: 'Your expenses exceed your income. Consider reviewing your spending patterns and identifying areas where you can reduce costs.'
-                });
-            }
-        }
+      doc.text(insightText, options.margin.left + 25, y);
+      y += (insightText.length * 6) + 5; // Add some space between insights
+    });
 
-        // Default recommendations if no specific data
-        if (recommendations.length === 0) {
-            recommendations.push({
-                title: 'Complete Your Financial Profile',
-                description: 'Share more details about your income, expenses, and goals to receive personalized recommendations.'
-            });
-        }
+    y += 5; // Add some extra space after the insights section
 
-        return recommendations;
+    return y;
+  }
+
+  /**
+   * Add next steps section to the PDF
+   * @param {jsPDF} doc - PDF document
+   * @param {Object} financialData - Financial data
+   * @param {number} y - Y position
+   * @param {Object} options - Options
+   * @returns {number} New Y position after adding section
+   */
+  addNextStepsSection(doc, financialData, y, options) {
+    // Check if we need a new page
+    if (y > 250) {
+      doc.addPage();
+      y = options.margin.top;
     }
 
-    wrapText(text, maxWidth) {
-        const words = text.split(' ');
-        const lines = [];
-        let currentLine = '';
+    // Add section title
+    this.addSubtitle(doc, 'Recommended Next Steps', y, options);
+    y += 10;
 
-        words.forEach(word => {
-            const testLine = currentLine + (currentLine ? ' ' : '') + word;
-            const textWidth = this.doc.getTextWidth(testLine);
+    // Add divider
+    this.addDivider(doc, y, options);
+    y += 10;
 
-            if (textWidth < maxWidth) {
-                currentLine = testLine;
-            } else {
-                if (currentLine) {
-                    lines.push(currentLine);
-                }
-                currentLine = word;
-            }
-        });
+    // Generate next steps based on financial data
+    const nextSteps = this.generateNextSteps(financialData);
 
-        if (currentLine) {
-            lines.push(currentLine);
-        }
+    // Add next steps
+    doc.setFontSize(options.fontSizes.body);
 
-        return lines;
+    nextSteps.forEach((step, index) => {
+      // Check if we need a new page
+      if (y > 270) {
+        doc.addPage();
+        y = options.margin.top;
+      }
+
+      // Add step with number
+      doc.setFont('helvetica', 'bold');
+      doc.text(`${index + 1}.`, options.margin.left, y);
+      doc.setFont('helvetica', 'normal');
+
+      // Handle step text (might be long)
+      const pageWidth = doc.internal.pageSize.getWidth();
+      const maxWidth = pageWidth - options.margin.left - options.margin.right - 10; // Subtract some space for the number
+      const stepText = doc.splitTextToSize(step, maxWidth);
+
+      doc.text(stepText, options.margin.left + 10, y);
+      y += (stepText.length * 6) + 5; // Add some space between steps
+    });
+
+    y += 5; // Add some extra space after the next steps section
+
+    return y;
+  }
+
+  /**
+   * Add footer to the PDF
+   * @param {jsPDF} doc - PDF document
+   * @param {Object} options - Options
+   */
+  addFooter(doc, options) {
+    const pageWidth = doc.internal.pageSize.getWidth();
+    const pageHeight = doc.internal.pageSize.getHeight();
+
+    // Add page number
+    const pageNumber = doc.internal.getCurrentPageInfo().pageNumber;
+    const totalPages = doc.internal.getNumberOfPages();
+
+    doc.setFontSize(8);
+    doc.setFont('helvetica', 'normal');
+    doc.setTextColor(100);
+    doc.text(
+      `Page ${pageNumber} of ${totalPages}`,
+      pageWidth / 2,
+      pageHeight - 10,
+      { align: 'center' }
+    );
+
+    // Add disclaimer
+    doc.setFontSize(6);
+    doc.text(
+      'This financial plan is for informational purposes only and does not constitute financial advice. Please consult with a qualified financial advisor before making any financial decisions.',
+      pageWidth / 2,
+      pageHeight - 5,
+      { align: 'center' }
+    );
+
+    doc.setTextColor(0); // Reset to black
+  }
+
+  /**
+   * Generate summary text based on financial data
+   * @param {Object} financialData - Financial data
+   * @returns {string} Summary text
+   */
+  generateSummaryText(financialData) {
+    let summary = 'This financial plan provides an overview of your current financial situation and recommendations for achieving your financial goals. ';
+
+    // Add income summary
+    if (financialData.income && financialData.income.length > 0) {
+      const totalAnnual = financialData.income.reduce((total, income) => {
+        const amount = this.getAmount(income.amounts);
+        // Assume monthly income and multiply by 12 for annual
+        return total + (amount * 12);
+      }, 0);
+
+      if (totalAnnual > 0) {
+        summary += `Your current annual income is approximately ${this.formatCurrency(totalAnnual)}. `;
+      }
     }
 
-    checkPageBreak(requiredSpace) {
-        if (this.currentY + requiredSpace > this.pageHeight) {
-            this.doc.addPage();
-            this.currentY = this.margins.top;
-        }
+    // Add expense summary
+    if (financialData.expenses && financialData.expenses.length > 0) {
+      const totalMonthly = financialData.expenses.reduce((total, expense) => {
+        const amount = this.getAmount(expense.amounts);
+        return total + amount;
+      }, 0);
+
+      if (totalMonthly > 0) {
+        summary += `Your monthly expenses total approximately ${this.formatCurrency(totalMonthly)}. `;
+      }
     }
 
-    calculateCompletionScore(extractedData) {
-        const sections = [
-            { key: 'income', weight: 25 },
-            { key: 'expenses', weight: 20 },
-            { key: 'goals', weight: 30 },
-            { key: 'riskTolerance', weight: 15 },
-            { key: 'assets', weight: 10 }
-        ];
+    // Add assets and debts summary
+    if (financialData.assets && financialData.assets.length > 0) {
+      const totalAssets = financialData.assets.reduce((total, asset) => {
+        const amount = this.getAmount(asset.amounts);
+        return total + amount;
+      }, 0);
 
-        let totalScore = 0;
-        sections.forEach(section => {
-            const data = extractedData[section.key];
-            if (data && (Array.isArray(data) ? data.length > 0 : data !== null)) {
-                totalScore += section.weight;
-            }
-        });
-
-        return Math.min(totalScore, 100);
+      if (totalAssets > 0) {
+        summary += `You have total assets of ${this.formatCurrency(totalAssets)}. `;
+      }
     }
+
+    if (financialData.debts && financialData.debts.length > 0) {
+      const totalDebts = financialData.debts.reduce((total, debt) => {
+        const amount = this.getAmount(debt.amounts);
+        return total + amount;
+      }, 0);
+
+      if (totalDebts > 0) {
+        summary += `Your total debt is ${this.formatCurrency(totalDebts)}. `;
+      }
+    }
+
+    // Add net worth if both assets and debts are available
+    if (financialData.assets && financialData.assets.length > 0 &&
+      financialData.debts && financialData.debts.length > 0) {
+      const totalAssets = financialData.assets.reduce((total, asset) => {
+        const amount = this.getAmount(asset.amounts);
+        return total + amount;
+      }, 0);
+
+      const totalDebts = financialData.debts.reduce((total, debt) => {
+        const amount = this.getAmount(debt.amounts);
+        return total + amount;
+      }, 0);
+
+      const netWorth = totalAssets - totalDebts;
+
+      if (totalAssets > 0 || totalDebts > 0) {
+        summary += `This gives you a net worth of ${this.formatCurrency(netWorth)}. `;
+      }
+    }
+
+    // Add goals summary
+    if (financialData.goals && financialData.goals.length > 0) {
+      summary += `You have identified ${financialData.goals.length} financial goal${financialData.goals.length !== 1 ? 's' : ''} which this plan will help you work towards. `;
+    }
+
+    // Add risk profile summary
+    if (financialData.riskTolerance) {
+      const riskLevel = financialData.riskTolerance.level || 'medium';
+      summary += `Your risk tolerance is ${riskLevel}, which has been considered in the recommendations provided. `;
+    }
+
+    return summary;
+  }
+
+  /**
+   * Generate next steps based on financial data
+   * @param {Object} financialData - Financial data
+   * @returns {Array<string>} Next steps
+   */
+  generateNextSteps(financialData) {
+    const nextSteps = [];
+
+    // Check for emergency fund
+    const hasEmergencyFund = financialData.assets &&
+      financialData.assets.some(asset =>
+        asset.text && (
+          asset.text.toLowerCase().includes('emergency') ||
+          asset.text.toLowerCase().includes('saving')
+        )
+      );
+
+    if (!hasEmergencyFund) {
+      nextSteps.push('Build an emergency fund of 3-6 months of essential expenses in an easy-access savings account.');
+    }
+
+    // Check for high-interest debt
+    const hasHighInterestDebt = financialData.debts &&
+      financialData.debts.some(debt =>
+        debt.text && (
+          debt.text.toLowerCase().includes('credit card') ||
+          debt.text.toLowerCase().includes('store card')
+        )
+      );
+
+    if (hasHighInterestDebt) {
+      nextSteps.push('Prioritize paying off high-interest debt (credit cards, store cards) to reduce interest payments.');
+    }
+
+    // Check for pension contributions
+    const hasPension = financialData.assets &&
+      financialData.assets.some(asset =>
+        asset.text && asset.text.toLowerCase().includes('pension')
+      );
+
+    if (!hasPension) {
+      nextSteps.push('Review your workplace pension and consider increasing contributions to benefit from tax relief and employer matching.');
+    }
+
+    // Check for tax-efficient savings
+    const hasISA = financialData.assets &&
+      financialData.assets.some(asset =>
+        asset.text && asset.text.toLowerCase().includes('isa')
+      );
+
+    if (!hasISA) {
+      nextSteps.push('Consider opening a Stocks & Shares ISA for tax-efficient long-term investing (up to £20,000 annual allowance).');
+    }
+
+    // Check for protection needs
+    nextSteps.push('Review your protection needs (life insurance, income protection, critical illness cover) to ensure your financial security.');
+
+    // Check for will and estate planning
+    nextSteps.push('Ensure you have an up-to-date will and consider inheritance tax planning if your estate exceeds the nil-rate band.');
+
+    // Add regular review recommendation
+    nextSteps.push('Schedule a review of your financial plan every 6-12 months or after significant life changes.');
+
+    return nextSteps;
+  }
 }
 
 export default new PDFGeneratorService();

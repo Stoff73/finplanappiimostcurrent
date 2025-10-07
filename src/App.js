@@ -11,10 +11,30 @@ import Settings from './pages/Settings';
 import ProductDetail from './pages/ProductDetail';
 
 function App() {
+  // Detect the base path from the current URL for SiteGround compatibility
+  const getBasePath = () => {
+    // If explicitly set, use it
+    if (process.env.REACT_APP_BASE_PATH) {
+      return process.env.REACT_APP_BASE_PATH;
+    }
+
+    // For production, detect from current pathname
+    const pathname = window.location.pathname;
+    // If we're in a subdirectory, use it as basename
+    if (pathname.includes('/finplan')) {
+      return '/finplan';
+    }
+
+    // Default to no basename
+    return '';
+  };
+
+  const basename = getBasePath();
+
   return (
     <ErrorBoundary>
       <AppProvider>
-        <Router>
+        <Router basename={basename}>
           <Layout>
             <Routes>
               <Route path="/" element={<Home />} />
